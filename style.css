@@ -1,0 +1,499 @@
+
+/* ================================================================
+   MathViz3D — style.css
+   Shared stylesheet for ALL pages.
+
+   DESIGN SYSTEM:
+   - Dark navy base (space/math aesthetic)
+   - RGB accent colors: blue, purple, cyan, pink
+   - Glassmorphism cards with blur effects
+   - Smooth transitions and scroll animations
+
+   All colors use RGB codes as required by the assignment.
+================================================================ */
+
+/* ---- CSS Custom Properties (variables) ---- */
+:root {
+    /* Background shades — deep navy space colors */
+    --bg-darkest:    rgb(6, 6, 18);
+    --bg-dark:       rgb(8, 8, 22);
+    --bg-medium:     rgb(10, 10, 28);
+    --bg-card:       rgb(14, 16, 40);
+    --bg-card-hover: rgb(18, 20, 50);
+
+    /* Accent colors — used for highlights, headings, and interactive elements */
+    --blue:   rgb(100, 180, 255);
+    --purple: rgb(180, 100, 255);
+    --cyan:   rgb(80, 220, 200);
+    --pink:   rgb(255, 100, 180);
+    --green:  rgb(80, 220, 120);
+
+    /* Text colors */
+    --text-primary:   rgb(240, 240, 255);
+    --text-secondary: rgb(160, 165, 210);
+    --text-muted:     rgb(100, 105, 150);
+
+    /* Border & shadow */
+    --border:         rgba(100, 180, 255, 0.18);
+    --border-hover:   rgba(100, 180, 255, 0.40);
+    --shadow-blue:    0 6px 28px rgba(100, 180, 255, 0.15);
+    --shadow-purple:  0 6px 28px rgba(180, 100, 255, 0.15);
+
+    /* Gradients */
+    --grad-main:   linear-gradient(135deg, rgb(100, 180, 255), rgb(180, 100, 255));
+    --grad-alt:    linear-gradient(135deg, rgb(80, 220, 200), rgb(100, 180, 255));
+    --grad-fire:   linear-gradient(135deg, rgb(255, 140, 50), rgb(255, 60, 120));
+}
+
+/* ================================================================
+   RESET & BASE
+================================================================ */
+*, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+    font-size: 16px;
+}
+
+/* body tag — sets default look for every page */
+body {
+    background-color: rgb(8, 8, 22);
+    color: rgb(240, 240, 255);
+    font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    line-height: 1.7;
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+/* ================================================================
+   TYPOGRAPHY
+================================================================ */
+h1 { font-size: clamp(2.2rem, 5.5vw, 3.8rem); font-weight: 800; line-height: 1.1; }
+h2 { font-size: clamp(1.5rem, 3.5vw, 2.3rem); font-weight: 700; line-height: 1.2; }
+h3 { font-size: 1.25rem; font-weight: 600; }
+h4 { font-size: 1rem;    font-weight: 600; }
+
+/* Gradient text — applied to key headings with .gradient-text class */
+.gradient-text {
+    background: var(--grad-main);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+p {
+    color: rgb(160, 165, 210);
+    margin-bottom: 0.9rem;
+}
+p:last-child { margin-bottom: 0; }
+
+/* a tag — anchor/link styling */
+a {
+    color: rgb(100, 180, 255);
+    text-decoration: none;
+    transition: color 0.25s ease;
+}
+a:hover { color: rgb(180, 100, 255); }
+
+/* Inline code blocks */
+code {
+    background: rgb(18, 20, 50);
+    color: rgb(80, 220, 200);
+    padding: 0.15em 0.5em;
+    border-radius: 5px;
+    font-family: 'Consolas', 'Fira Code', 'Courier New', monospace;
+    font-size: 0.88em;
+    border: 1px solid rgba(80, 220, 200, 0.2);
+}
+
+/* ================================================================
+   NAVIGATION BAR
+   Uses id="navbar" for the sticky container
+   and .nav-links ul for the link list
+================================================================ */
+#navbar {
+    position: sticky;
+    top: 0;
+    z-index: 9999;
+    height: 68px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2rem;
+    /* Frosted glass effect — blurs content scrolled behind nav */
+    background: rgba(6, 6, 18, 0.92);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid rgba(100, 180, 255, 0.15);
+}
+
+/* Logo text */
+.nav-logo {
+    font-size: 1.45rem;
+    font-weight: 800;
+    background: var(--grad-main);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.5px;
+    text-decoration: none;
+    flex-shrink: 0;
+}
+
+/* ul nav links list — horizontal row on desktop */
+.nav-links {
+    display: flex;
+    list-style: none;
+    gap: 0.35rem;
+    align-items: center;
+}
+
+.nav-links li a {
+    color: rgb(160, 165, 210);
+    text-decoration: none;
+    padding: 0.45rem 0.9rem;
+    border-radius: 8px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: all 0.25s ease;
+}
+.nav-links li a:hover {
+    color: rgb(240, 240, 255);
+    background: rgba(100, 180, 255, 0.1);
+}
+.nav-links li a.active {
+    color: rgb(100, 180, 255);
+    background: rgba(100, 180, 255, 0.14);
+}
+
+/* CTA button in nav */
+.nav-cta {
+    background: var(--grad-main) !important;
+    -webkit-background-clip: unset !important;
+    -webkit-text-fill-color: white !important;
+    background-clip: unset !important;
+    color: white !important;
+    padding: 0.45rem 1.1rem !important;
+    font-weight: 600 !important;
+    border-radius: 8px !important;
+    transition: opacity 0.25s, transform 0.25s !important;
+}
+.nav-cta:hover {
+    opacity: 0.85 !important;
+    transform: translateY(-1px) !important;
+}
+
+/* Hamburger icon for mobile */
+.nav-toggle {
+    display: none;
+    flex-direction: column;
+    gap: 5px;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+}
+.nav-toggle span {
+    width: 24px;
+    height: 2px;
+    background: rgb(100, 180, 255);
+    border-radius: 2px;
+    transition: all 0.3s;
+    display: block;
+}
+
+/* ================================================================
+   BUTTONS
+================================================================ */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.8rem;
+    border-radius: 10px;
+    border: none;
+    font-size: 0.97rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all 0.28s ease;
+    line-height: 1;
+}
+
+/* Primary button — filled gradient */
+.btn-primary {
+    background: var(--grad-main);
+    color: rgb(255, 255, 255);
+    box-shadow: 0 4px 22px rgba(100, 180, 255, 0.35);
+}
+.btn-primary:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 32px rgba(100, 180, 255, 0.55);
+    color: white;
+}
+
+/* Secondary button — outlined */
+.btn-secondary {
+    background: transparent;
+    color: rgb(100, 180, 255);
+    border: 1.5px solid rgba(100, 180, 255, 0.45);
+}
+.btn-secondary:hover {
+    background: rgba(100, 180, 255, 0.1);
+    border-color: rgb(100, 180, 255);
+    transform: translateY(-3px);
+    color: rgb(100, 180, 255);
+}
+
+/* ================================================================
+   CARDS  (.card class)
+================================================================ */
+.card {
+    background: rgb(14, 16, 40);
+    border: 1px solid rgba(100, 180, 255, 0.14);
+    border-radius: 18px;
+    padding: 1.75rem;
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+/* Gradient top line that appears on hover */
+.card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--grad-main);
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+.card:hover {
+    transform: translateY(-5px);
+    border-color: rgba(100, 180, 255, 0.32);
+    box-shadow: var(--shadow-blue);
+}
+.card:hover::before { opacity: 1; }
+
+/* ================================================================
+   LAYOUT HELPERS
+================================================================ */
+.container {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 1.25rem;
+}
+
+.section { padding: 5rem 1.5rem; }
+
+.section-header {
+    text-align: center;
+    margin-bottom: 3.5rem;
+}
+.section-header p {
+    max-width: 580px;
+    margin: 0.9rem auto 0;
+    font-size: 1.05rem;
+}
+
+/* Responsive auto-grid layouts */
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1.5rem; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.5rem; }
+
+/* ================================================================
+   TAGS / BADGES
+================================================================ */
+.tag {
+    display: inline-block;
+    padding: 0.22rem 0.7rem;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+}
+.tag-blue   { background: rgba(100, 180, 255, 0.15); color: rgb(100, 180, 255);  border: 1px solid rgba(100, 180, 255, 0.3);  }
+.tag-purple { background: rgba(180, 100, 255, 0.15); color: rgb(180, 100, 255);  border: 1px solid rgba(180, 100, 255, 0.3);  }
+.tag-cyan   { background: rgba(80,  220, 200, 0.15); color: rgb(80,  220, 200);  border: 1px solid rgba(80, 220, 200, 0.3);   }
+.tag-pink   { background: rgba(255, 100, 180, 0.15); color: rgb(255, 100, 180);  border: 1px solid rgba(255, 100, 180, 0.3);  }
+.tag-green  { background: rgba(80,  220, 120, 0.15); color: rgb(80,  220, 120);  border: 1px solid rgba(80, 220, 120, 0.3);   }
+
+/* ================================================================
+   LIST STYLING (for ul and ol elements)
+================================================================ */
+ul.styled-list,
+ol.styled-list {
+    padding-left: 1.6rem;
+    color: rgb(160, 165, 210);
+}
+ul.styled-list li,
+ol.styled-list li {
+    padding: 0.32rem 0;
+}
+ul.styled-list li::marker { color: rgb(100, 180, 255); }
+ol.styled-list li::marker { color: rgb(180, 100, 255); font-weight: 700; }
+
+/* ================================================================
+   MATH FORMULA BOX
+================================================================ */
+.formula-box {
+    background: rgb(10, 12, 30);
+    border: 1px solid rgba(80, 220, 200, 0.28);
+    border-radius: 10px;
+    padding: 0.8rem 1.25rem;
+    font-family: 'Consolas', 'Fira Code', monospace;
+    color: rgb(80, 220, 200);
+    font-size: 1rem;
+    text-align: center;
+    margin: 0.9rem 0;
+    letter-spacing: 0.5px;
+    line-height: 1.6;
+}
+
+/* ================================================================
+   IMAGES
+================================================================ */
+.img-rounded {
+    border-radius: 14px;
+    border: 1px solid rgba(100, 180, 255, 0.2);
+    width: 100%;
+    height: auto;
+    display: block;
+    transition: transform 0.3s ease;
+}
+.img-rounded:hover { transform: scale(1.02); }
+
+.img-caption {
+    font-size: 0.78rem;
+    color: rgb(100, 105, 150);
+    text-align: center;
+    margin-top: 0.5rem;
+    font-style: italic;
+}
+
+/* ================================================================
+   SCROLLABLE CONTENT BOX
+================================================================ */
+.scrollable-box {
+    max-height: 220px;
+    overflow-y: auto;
+    background: rgb(10, 12, 30);
+    border: 1px solid rgba(100, 180, 255, 0.15);
+    border-radius: 10px;
+    padding: 1rem 1.2rem;
+    scroll-behavior: smooth;
+}
+/* Custom scrollbar inside scrollable boxes */
+.scrollable-box::-webkit-scrollbar        { width: 5px; }
+.scrollable-box::-webkit-scrollbar-track  { background: transparent; }
+.scrollable-box::-webkit-scrollbar-thumb  { background: rgba(100, 180, 255, 0.35); border-radius: 5px; }
+
+/* ================================================================
+   FOOTER
+================================================================ */
+footer {
+    background: rgb(8, 8, 20);
+    border-top: 1px solid rgba(100, 180, 255, 0.12);
+    padding: 3.5rem 1.5rem 1.75rem;
+    text-align: center;
+}
+footer p { color: rgb(100, 105, 150); font-size: 0.88rem; }
+footer a { color: rgb(100, 180, 255); }
+footer a:hover { color: rgb(180, 100, 255); }
+
+/* ================================================================
+   DIVIDER LINE
+================================================================ */
+.divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(100, 180, 255, 0.25), transparent);
+    margin: 1.75rem 0;
+}
+
+/* ================================================================
+   UTILITY CLASSES
+================================================================ */
+.text-center  { text-align: center; }
+.text-blue    { color: rgb(100, 180, 255); }
+.text-purple  { color: rgb(180, 100, 255); }
+.text-cyan    { color: rgb(80, 220, 200); }
+.mb-0 { margin-bottom: 0; }
+.mb-1 { margin-bottom: 0.5rem; }
+.mb-2 { margin-bottom: 1rem; }
+.mb-3 { margin-bottom: 1.5rem; }
+.mb-4 { margin-bottom: 2rem; }
+.mt-2 { margin-top: 1rem; }
+.mt-3 { margin-top: 1.5rem; }
+.mt-4 { margin-top: 2rem; }
+
+/* Highlighted callout box */
+.highlight-box {
+    background: linear-gradient(135deg, rgba(100, 180, 255, 0.07), rgba(180, 100, 255, 0.07));
+    border: 1px solid rgba(100, 180, 255, 0.2);
+    border-radius: 16px;
+    padding: 1.75rem;
+}
+
+/* ================================================================
+   ANIMATIONS
+================================================================ */
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(28px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50%       { transform: translateY(-10px); }
+}
+@keyframes pulse-ring {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(100, 180, 255, 0.4); }
+    50%       { box-shadow: 0 0 0 10px rgba(100, 180, 255, 0); }
+}
+@keyframes shimmer {
+    from { background-position: -200% center; }
+    to   { background-position:  200% center; }
+}
+
+.animate-fade-up  { animation: fadeInUp 0.65s ease both; }
+.animate-float    { animation: float 4.5s ease-in-out infinite; }
+
+/* ================================================================
+   GLOBAL SCROLLBAR
+================================================================ */
+::-webkit-scrollbar         { width: 7px; }
+::-webkit-scrollbar-track   { background: rgb(8, 8, 22); }
+::-webkit-scrollbar-thumb   { background: rgba(100, 180, 255, 0.28); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(100, 180, 255, 0.5); }
+
+/* ================================================================
+   RESPONSIVE — MOBILE
+================================================================ */
+@media (max-width: 768px) {
+    /* Stack nav links into a dropdown on small screens */
+    .nav-links {
+        display: none;
+        flex-direction: column;
+        position: absolute;
+        top: 68px;
+        left: 0; right: 0;
+        background: rgba(6, 6, 18, 0.98);
+        backdrop-filter: blur(18px);
+        border-bottom: 1px solid rgba(100, 180, 255, 0.2);
+        padding: 0.75rem;
+        gap: 0.2rem;
+    }
+    .nav-links.open  { display: flex; }
+    .nav-toggle      { display: flex; }
+
+    .section { padding: 3rem 1rem; }
+    h1 { font-size: 2.1rem; }
+    h2 { font-size: 1.6rem; }
+}
+
+@media (max-width: 480px) {
+    .btn { padding: 0.65rem 1.25rem; font-size: 0.9rem; }
+}
+</parameter>
+</invoke>

@@ -1,0 +1,1083 @@
+
+<!DOCTYPE html>
+<!--
+    MathViz3D — visualizer.html
+    ============================
+    Planning Notes:
+    - Two-column layout: left control panel + right Three.js canvas
+    - Surfaces: explicit z=f(x,y) and parametric xyz=f(u,v)
+    - Controls: surface dropdown, a/b/c sliders, color schemes, display toggles
+    - Uses Three.js r128 + OrbitControls from CDN
+    - URL params: ?surface=torus loads that surface on page load
+-->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Visualizer — MathViz3D</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* ============================================================
+           VISUALIZER PAGE STYLES
+        ============================================================ */
+
+        /* Prevent body scroll — the canvas fills the screen */
+        body { overflow: hidden; }
+
+        /* Main layout: control panel (left) + canvas (right) */
+        #viz-layout {
+            display: flex;
+            height: calc(100vh - 68px);
+        }
+
+        /* ---- LEFT CONTROL PANEL ---- */
+        #control-panel {
+            width: 300px;
+            min-width: 270px;
+            background: rgb(10, 12, 32);
+            border-right: 1px solid rgba(100, 180, 255, 0.14);
+            overflow-y: auto;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.85rem;
+            flex-shrink: 0;
+        }
+
+        /* Panel title */
+        .panel-title {
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: rgb(100, 180, 255);
+            margin-bottom: 0.5rem;
+            display: block;
+        }
+
+        /* Each control section */
+        .ctrl-group {
+            background: rgb(14, 16, 44);
+            border: 1px solid rgba(100, 180, 255, 0.1);
+            border-radius: 12px;
+            padding: 0.9rem 1rem;
+        }
+
+        /* ---- DROPDOWN ---- */
+        select {
+            width: 100%;
+            padding: 0.55rem 2rem 0.55rem 0.75rem;
+            background: rgb(8, 10, 26);
+            border: 1px solid rgba(100, 180, 255, 0.22);
+            border-radius: 8px;
+            color: rgb(240, 240, 255);
+            font-size: 0.88rem;
+            cursor: pointer;
+            appearance: none;
+            -webkit-appearance: none;
+            /* Custom dropdown arrow using inline SVG data URI */
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2364b4ff' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            transition: border-color 0.2s;
+        }
+        select:hover, select:focus {
+            border-color: rgba(100, 180, 255, 0.55);
+            outline: none;
+        }
+        optgroup { color: rgb(100, 105, 150); font-size: 0.8rem; }
+
+        /* ---- EQUATION DISPLAY ---- */
+        #eq-display {
+            background: rgb(6, 8, 22);
+            border: 1px solid rgba(80, 220, 200, 0.28);
+            border-radius: 8px;
+            padding: 0.6rem 0.9rem;
+            font-family: 'Consolas', 'Fira Code', monospace;
+            color: rgb(80, 220, 200);
+            font-size: 0.88rem;
+            text-align: center;
+            margin-top: 0.7rem;
+            letter-spacing: 0.3px;
+            min-height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* ---- SLIDERS ---- */
+        .slider-row {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            margin-bottom: 0.55rem;
+        }
+        .slider-row:last-child { margin-bottom: 0; }
+
+        .slider-label {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: rgb(180, 100, 255);
+            min-width: 18px;
+            text-align: center;
+        }
+
+        input[type="range"] {
+            flex: 1;
+            -webkit-appearance: none;
+            appearance: none;
+            height: 4px;
+            border-radius: 2px;
+            background: linear-gradient(90deg, rgb(100, 180, 255), rgb(180, 100, 255));
+            cursor: pointer;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 15px; height: 15px;
+            background: rgb(255, 255, 255);
+            border-radius: 50%;
+            box-shadow: 0 0 7px rgba(100, 180, 255, 0.7);
+            cursor: pointer;
+            transition: transform 0.15s;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.25); }
+        input[type="range"]::-moz-range-thumb {
+            width: 15px; height: 15px;
+            background: white; border-radius: 50%; border: none;
+            box-shadow: 0 0 7px rgba(100, 180, 255, 0.7);
+        }
+
+        .slider-val {
+            min-width: 30px;
+            text-align: right;
+            font-size: 0.82rem;
+            color: rgb(240, 240, 255);
+            font-weight: 600;
+        }
+
+        /* ---- TOGGLE SWITCHES ---- */
+        .toggle-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            padding: 0.1rem 0;
+        }
+        .toggle-row:last-child { margin-bottom: 0; }
+        .toggle-row label:first-child {
+            font-size: 0.87rem;
+            color: rgb(160, 165, 210);
+            cursor: pointer;
+        }
+
+        /* Custom CSS toggle switch */
+        .toggle {
+            position: relative;
+            width: 38px; height: 21px;
+            flex-shrink: 0;
+        }
+        .toggle input { opacity: 0; width: 0; height: 0; }
+        .toggle-track {
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgb(28, 30, 60);
+            border-radius: 21px;
+            border: 1px solid rgba(100, 180, 255, 0.25);
+            cursor: pointer;
+            transition: background 0.3s, border-color 0.3s;
+        }
+        .toggle-track::before {
+            content: '';
+            position: absolute;
+            width: 15px; height: 15px;
+            left: 2px; top: 2px;
+            background: rgb(140, 145, 190);
+            border-radius: 50%;
+            transition: transform 0.28s ease, background 0.28s;
+        }
+        .toggle input:checked + .toggle-track {
+            background: rgba(100, 180, 255, 0.25);
+            border-color: rgb(100, 180, 255);
+        }
+        .toggle input:checked + .toggle-track::before {
+            transform: translateX(17px);
+            background: rgb(100, 180, 255);
+        }
+
+        /* ---- COLOR SCHEME SWATCHES ---- */
+        .swatches {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-top: 0.3rem;
+        }
+        .swatch {
+            width: 34px; height: 34px;
+            border-radius: 8px;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: transform 0.2s, border-color 0.2s;
+            position: relative;
+        }
+        .swatch:hover { transform: scale(1.12); }
+        .swatch.active {
+            border-color: white;
+            box-shadow: 0 0 10px rgba(255,255,255,0.35);
+        }
+        .swatch-label {
+            font-size: 0.7rem;
+            text-align: center;
+            color: rgb(100, 105, 150);
+            margin-top: 0.2rem;
+        }
+
+        /* ---- CONTROL BUTTONS ---- */
+        .ctrl-btn {
+            width: 100%;
+            padding: 0.58rem;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.87rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.22s ease;
+            margin-bottom: 0.45rem;
+            font-family: inherit;
+        }
+        .ctrl-btn:last-child { margin-bottom: 0; }
+        .btn-blue {
+            background: rgba(100, 180, 255, 0.13);
+            color: rgb(100, 180, 255);
+            border: 1px solid rgba(100, 180, 255, 0.28);
+        }
+        .btn-blue:hover {
+            background: rgba(100, 180, 255, 0.24);
+            transform: translateY(-1px);
+        }
+
+        /* ---- THREE.JS CANVAS AREA ---- */
+        #canvas-container {
+            flex: 1;
+            position: relative;
+            background: rgb(6, 6, 18);
+            overflow: hidden;
+        }
+
+        /* Three.js renders directly into this canvas element */
+        #viz-canvas { display: block; }
+
+        /* ---- INFO OVERLAY (top-right) ---- */
+        #info-overlay {
+            position: absolute;
+            top: 1rem; right: 1rem;
+            background: rgba(8, 10, 28, 0.88);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(100, 180, 255, 0.18);
+            border-radius: 14px;
+            padding: 1rem 1.15rem;
+            max-width: 240px;
+            transition: opacity 0.3s;
+        }
+        #info-overlay h4 { color: rgb(100, 180, 255); font-size: 0.95rem; margin-bottom: 0.35rem; }
+        #info-overlay p  { color: rgb(130, 135, 185); font-size: 0.8rem; margin: 0; }
+        #info-surface-img {
+            width: 100%;
+            border-radius: 6px;
+            margin-top: 0.6rem;
+            border: 1px solid rgba(100, 180, 255, 0.15);
+            display: none; /* shown when image loads */
+        }
+
+        /* ---- MOUSE CONTROLS HINT (bottom-center) ---- */
+        #controls-hint {
+            position: absolute;
+            bottom: 1rem; left: 50%;
+            transform: translateX(-50%);
+            background: rgba(8, 10, 28, 0.75);
+            border: 1px solid rgba(100, 180, 255, 0.12);
+            border-radius: 8px;
+            padding: 0.35rem 1rem;
+            font-size: 0.75rem;
+            color: rgb(100, 105, 155);
+            white-space: nowrap;
+            pointer-events: none;
+        }
+
+        /* ---- FPS / STATS indicator ---- */
+        #fps-display {
+            position: absolute;
+            bottom: 1rem; left: 1rem;
+            font-size: 0.72rem;
+            color: rgb(60, 65, 110);
+            font-family: monospace;
+            pointer-events: none;
+        }
+
+        /* ---- RESPONSIVE ---- */
+        @media (max-width: 768px) {
+            body { overflow: auto; }
+            #viz-layout { flex-direction: column; height: auto; }
+            #control-panel { width: 100%; min-width: auto; max-height: 320px; }
+            #canvas-container { height: 65vw; min-height: 300px; }
+            #info-overlay { max-width: 180px; font-size: 0.75rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="navbar">
+    <a href="index.html" class="nav-logo">∫ MathViz3D</a>
+    <ul class="nav-links" id="navLinks">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="visualizer.html" class="active">Visualizer</a></li>
+        <li><a href="learn.html">Learn</a></li>
+    </ul>
+    <div class="nav-toggle" onclick="toggleNav()"><span></span><span></span><span></span></div>
+</nav>
+
+
+<div id="viz-layout">
+
+    <!-- =========================================================
+         LEFT CONTROL PANEL
+    ========================================================= -->
+    <div id="control-panel">
+
+        <!-- Surface selector -->
+        <div class="ctrl-group">
+            <span class="panel-title">Surface</span>
+            <select id="surface-select" onchange="onSurfaceChange()">
+                <optgroup label="Explicit  z = f(x,y)">
+                    <option value="elliptic-paraboloid">Elliptic Paraboloid</option>
+                    <option value="hyperbolic-paraboloid">Hyperbolic Paraboloid</option>
+                    <option value="wavy">Wavy Surface</option>
+                    <option value="sinc">Sinc Surface</option>
+                    <option value="cone">Cone</option>
+                    <option value="monkey-saddle">Monkey Saddle</option>
+                </optgroup>
+                <optgroup label="Parametric  xyz = f(u,v)">
+                    <option value="sphere">Sphere</option>
+                    <option value="ellipsoid">Ellipsoid</option>
+                    <option value="torus">Torus</option>
+                </optgroup>
+            </select>
+            <!-- Live equation display -->
+            <div id="eq-display">z = x²/a² + y²/b²</div>
+        </div>
+
+        <!-- Parameters a, b, c + mesh quality -->
+        <div class="ctrl-group">
+            <span class="panel-title">Parameters</span>
+            <div class="slider-row">
+                <span class="slider-label">a</span>
+                <input type="range" id="sl-a" min="0.5" max="3" step="0.1" value="1.0">
+                <span class="slider-val" id="vl-a">1.0</span>
+            </div>
+            <div class="slider-row">
+                <span class="slider-label">b</span>
+                <input type="range" id="sl-b" min="0.5" max="3" step="0.1" value="1.0">
+                <span class="slider-val" id="vl-b">1.0</span>
+            </div>
+            <div class="slider-row">
+                <span class="slider-label">c</span>
+                <input type="range" id="sl-c" min="0.5" max="3" step="0.1" value="1.0">
+                <span class="slider-val" id="vl-c">1.0</span>
+            </div>
+            <div class="slider-row" style="margin-top:0.4rem;">
+                <span class="slider-label" style="color:rgb(80,220,200);min-width:48px;font-size:0.7rem;">Qual</span>
+                <input type="range" id="sl-seg" min="20" max="100" step="5" value="60">
+                <span class="slider-val" id="vl-seg">60</span>
+            </div>
+        </div>
+
+        <!-- Color scheme picker -->
+        <div class="ctrl-group">
+            <span class="panel-title">Color Scheme</span>
+            <div class="swatches">
+                <div>
+                    <div class="swatch active" title="Rainbow"
+                         style="background:linear-gradient(135deg,#0000ff,#00ffff,#00ff00,#ffff00,#ff0000);"
+                         onclick="setScheme('rainbow',this)"></div>
+                    <div class="swatch-label">Rainbow</div>
+                </div>
+                <div>
+                    <div class="swatch" title="Ocean"
+                         style="background:linear-gradient(135deg,#000d33,#0088ff,#aaffee);"
+                         onclick="setScheme('ocean',this)"></div>
+                    <div class="swatch-label">Ocean</div>
+                </div>
+                <div>
+                    <div class="swatch" title="Fire"
+                         style="background:linear-gradient(135deg,#000,#cc2200,#ff8800,#ffee00);"
+                         onclick="setScheme('fire',this)"></div>
+                    <div class="swatch-label">Fire</div>
+                </div>
+                <div>
+                    <div class="swatch" title="Neon"
+                         style="background:linear-gradient(135deg,#110033,#7700ff,#00ffcc);"
+                         onclick="setScheme('neon',this)"></div>
+                    <div class="swatch-label">Neon</div>
+                </div>
+                <div>
+                    <div class="swatch" title="Grayscale"
+                         style="background:linear-gradient(135deg,#111,#777,#eee);"
+                         onclick="setScheme('grayscale',this)"></div>
+                    <div class="swatch-label">Gray</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Display toggles -->
+        <div class="ctrl-group">
+            <span class="panel-title">Display</span>
+            <div class="toggle-row">
+                <label for="tgl-wire">Wireframe Overlay</label>
+                <label class="toggle">
+                    <input type="checkbox" id="tgl-wire" onchange="applyToggle('wire')">
+                    <span class="toggle-track"></span>
+                </label>
+            </div>
+            <div class="toggle-row">
+                <label for="tgl-axes">Show Axes (XYZ)</label>
+                <label class="toggle">
+                    <input type="checkbox" id="tgl-axes" checked onchange="applyToggle('axes')">
+                    <span class="toggle-track"></span>
+                </label>
+            </div>
+            <div class="toggle-row">
+                <label for="tgl-grid">Grid Floor</label>
+                <label class="toggle">
+                    <input type="checkbox" id="tgl-grid" checked onchange="applyToggle('grid')">
+                    <span class="toggle-track"></span>
+                </label>
+            </div>
+            <div class="toggle-row">
+                <label for="tgl-rot">Auto-Rotate</label>
+                <label class="toggle">
+                    <input type="checkbox" id="tgl-rot" onchange="applyToggle('rot')">
+                    <span class="toggle-track"></span>
+                </label>
+            </div>
+        </div>
+
+        <!-- Action buttons -->
+        <div class="ctrl-group">
+            <button class="ctrl-btn btn-blue" onclick="resetCamera()">🎯 Reset Camera</button>
+            <button class="ctrl-btn btn-blue" onclick="rebuild()">🔄 Regenerate Surface</button>
+        </div>
+
+        <!-- Image on the visualizer page (required: ≥1 img per page) -->
+        <div style="text-align:center;padding:0.25rem 0 0.5rem;">
+            <a href="https://threejs.org" target="_blank" rel="noopener">
+                <img
+                    src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/Three.js_Icon.svg/60px-Three.js_Icon.svg.png"
+                    alt="Three.js logo — the JavaScript 3D library used to render surfaces in MathViz3D"
+                    style="width:38px;height:38px;opacity:0.5;border-radius:6px;transition:opacity 0.2s;"
+                    onmouseover="this.style.opacity='0.9'"
+                    onmouseout="this.style.opacity='0.5'"
+                    onerror="this.style.display='none'"
+                >
+            </a>
+            <p style="font-size:0.7rem;color:rgb(70,75,120);margin:0.3rem 0 0;">
+                Powered by <a href="https://threejs.org" target="_blank" style="color:rgb(70,75,120);">Three.js</a>
+            </p>
+        </div>
+
+        <!-- Link to learn page -->
+        <div style="text-align:center;padding-bottom:0.5rem;">
+            <a href="learn.html" style="font-size:0.83rem;color:rgb(100,180,255);">
+                📚 Learn the math behind these →
+            </a>
+        </div>
+
+    </div><!-- end #control-panel -->
+
+
+    <!-- =========================================================
+         THREE.JS CANVAS AREA
+    ========================================================= -->
+    <div id="canvas-container">
+        <canvas id="viz-canvas"></canvas>
+
+        <!-- Info panel top-right -->
+        <div id="info-overlay">
+            <h4 id="info-name">Elliptic Paraboloid</h4>
+            <p id="info-desc">Opens upward from a single vertex. Cross-sections are ellipses. Local minima in optimization look like this.</p>
+            <img id="info-surface-img" src="" alt="Reference diagram for current surface">
+        </div>
+
+        <!-- Controls hint -->
+        <div id="controls-hint">🖱️ Drag to rotate &nbsp;·&nbsp; Scroll to zoom &nbsp;·&nbsp; Right-drag to pan</div>
+
+        <!-- FPS counter -->
+        <div id="fps-display">60 fps</div>
+    </div>
+
+</div><!-- end #viz-layout -->
+
+
+<!-- Three.js r128 from CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- OrbitControls — adds mouse/touch camera control -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+<script>
+/* ================================================================
+   MATHVIZ3D — FULL VISUALIZER
+   
+   Architecture:
+   1. SURFACES object — math definitions for each surface type
+   2. COLOR_SCHEMES — maps a normalized height (0→1) to RGB color
+   3. buildExplicitGeo() — creates geometry for z = f(x,y) surfaces
+   4. buildParametricGeo() — creates geometry for xyz = f(u,v) surfaces
+   5. initScene() — sets up Three.js scene, camera, renderer, lights
+   6. rebuild() — tears down old mesh and builds a new one
+   7. animate() — the render loop (runs 60× per second)
+   8. UI handlers — respond to dropdown, sliders, toggles, buttons
+================================================================ */
+
+/* ----------------------------------------------------------------
+   1. SURFACE DEFINITIONS
+   
+   Each surface has:
+   - name, equation, desc: display text
+   - type: 'explicit' or 'parametric'
+   - func: the actual math (returns z for explicit, [x,y,z] for parametric)
+   - xRange/yRange or uRange/vRange: sampling bounds
+   - refImg/refImgAlt: optional reference image shown in info panel
+---------------------------------------------------------------- */
+const SURFACES = {
+    'elliptic-paraboloid': {
+        name: 'Elliptic Paraboloid',
+        equation: 'z = x²/a² + y²/b²',
+        type: 'explicit',
+        func: (x, y, a, b, c) => (x*x)/(a*a) + (y*y)/(b*b),
+        xRange: [-3, 3], yRange: [-3, 3],
+        desc: 'Opens upward from a single vertex. Cross-sections are ellipses. Local minima in optimization look like this.',
+        refImg: 'https://upload.wikimedia.org/wikipedia/commons/thumb/d/d2/Paraboloid_of_revolution.png/150px-Paraboloid_of_revolution.png',
+        refAlt: 'Elliptic paraboloid diagram'
+    },
+    'hyperbolic-paraboloid': {
+        name: 'Hyperbolic Paraboloid',
+        equation: 'z = x²/a² − y²/b²',
+        type: 'explicit',
+        func: (x, y, a, b, c) => (x*x)/(a*a) - (y*y)/(b*b),
+        xRange: [-3, 3], yRange: [-3, 3],
+        desc: 'The saddle surface — curves up in x, down in y. Saddle points in optimization look like this. Pringles are this shape!',
+    },
+    'wavy': {
+        name: 'Wavy Surface',
+        equation: 'z = sin(a·x) · cos(b·y)',
+        type: 'explicit',
+        func: (x, y, a, b, c) => Math.sin(a * x) * Math.cos(b * y),
+        xRange: [-5, 5], yRange: [-5, 5],
+        desc: 'A product of sine and cosine waves. Creates repeating hills and valleys — related to Fourier analysis.',
+    },
+    'sinc': {
+        name: 'Sinc Surface',
+        equation: 'z = sin(a·r) / r,   r=√(x²+y²)',
+        type: 'explicit',
+        func: (x, y, a, b, c) => {
+            const r = Math.sqrt(x*x + y*y) * a;
+            return Math.abs(r) < 0.0001 ? 1.0 : Math.sin(r) / r;
+        },
+        xRange: [-10, 10], yRange: [-10, 10],
+        desc: 'Radially symmetric ripples outward from the origin. The sinc function appears in signal processing and optics.',
+    },
+    'cone': {
+        name: 'Cone',
+        equation: 'z = √(x²/a² + y²/b²)',
+        type: 'explicit',
+        func: (x, y, a, b, c) => Math.sqrt((x*x)/(a*a) + (y*y)/(b*b)),
+        xRange: [-3, 3], yRange: [-3, 3],
+        desc: 'Has a sharp point (singularity) at the origin where the derivative is undefined. Cross-sections are ellipses.',
+    },
+    'monkey-saddle': {
+        name: 'Monkey Saddle',
+        equation: 'z = (x³ − 3xy²) / a²',
+        type: 'explicit',
+        func: (x, y, a, b, c) => (x*x*x - 3*x*y*y) / (a * a),
+        xRange: [-2.2, 2.2], yRange: [-2.2, 2.2],
+        desc: 'Three up-valleys and three down-valleys — a degenerate saddle point. Named for where a monkey could sit (with tail).',
+    },
+    'sphere': {
+        name: 'Sphere',
+        equation: 'x² + y² + z² = (2a)²',
+        type: 'parametric',
+        func: (u, v, a, b, c) => {
+            const r = a * 2;
+            return [r * Math.sin(v) * Math.cos(u),
+                    r * Math.cos(v),
+                    r * Math.sin(v) * Math.sin(u)];
+        },
+        uRange: [0, Math.PI * 2], vRange: [0.01, Math.PI - 0.01],
+        desc: 'All points equidistant from center. Constant Gaussian curvature. The simplest closed surface (genus 0).',
+    },
+    'ellipsoid': {
+        name: 'Ellipsoid',
+        equation: 'x²/a² + y²/b² + z²/c² = 4',
+        type: 'parametric',
+        func: (u, v, a, b, c) => [
+            a * 2 * Math.sin(v) * Math.cos(u),
+            b * 2 * Math.cos(v),
+            c * 1.5 * Math.sin(v) * Math.sin(u),
+        ],
+        uRange: [0, Math.PI * 2], vRange: [0.01, Math.PI - 0.01],
+        desc: 'A sphere stretched along three independent axes (a, b, c). When a=b=c it becomes a sphere.',
+    },
+    'torus': {
+        name: 'Torus (Donut)',
+        equation: '(R − √(x²+y²))² + z² = r²',
+        type: 'parametric',
+        func: (u, v, a, b, c) => {
+            // R = major radius (center to tube center)
+            // r = minor radius (tube thickness)
+            const R = a * 2, r = b;
+            return [
+                (R + r * Math.cos(v)) * Math.cos(u),
+                r * Math.sin(v),
+                (R + r * Math.cos(v)) * Math.sin(u),
+            ];
+        },
+        uRange: [0, Math.PI * 2], vRange: [0, Math.PI * 2],
+        desc: 'Generated by rotating a circle around an external axis. Genus 1 topology — has one "hole". Famous in topology.',
+    },
+};
+
+/* ----------------------------------------------------------------
+   2. COLOR SCHEMES
+   
+   Each function takes t ∈ [0,1] (normalized height)
+   and returns [r, g, b] each ∈ [0,1].
+   
+   t=0 = lowest point on the surface
+   t=1 = highest point on the surface
+---------------------------------------------------------------- */
+const SCHEMES = {
+    rainbow: (t) => {
+        // Blue (hue 240°) at bottom → Red (hue 0°) at top
+        // hslToRgb maps hue angle to RGB
+        return hslToRgb((1 - t) * 240 / 360, 1.0, 0.55);
+    },
+    ocean: (t) => {
+        if (t < 0.5) {
+            const s = t * 2;
+            return [0, s * 0.65, 0.35 + s * 0.65];
+        }
+        const s = (t - 0.5) * 2;
+        return [s * 0.75, 0.65 + s * 0.35, 1.0];
+    },
+    fire: (t) => {
+        if (t < 0.25) return [t * 4, 0,                      0         ];
+        if (t < 0.5)  return [1.0,   (t - 0.25) * 4 * 0.55,  0         ];
+        if (t < 0.75) return [1.0,   0.55 + (t-0.5)*4*0.35,  0.05      ];
+        return               [1.0,   0.9 + (t-0.75)*4*0.1,   (t-0.75)*4];
+    },
+    neon: (t) => {
+        if (t < 0.5) {
+            const s = t * 2;
+            return [s * 0.45, 0, s];
+        }
+        const s = (t - 0.5) * 2;
+        return [0.45 + s * 0.35, s * 0.85, 1.0];
+    },
+    grayscale: (t) => { const v = t * 0.88 + 0.06; return [v, v, v]; },
+};
+
+/* Current color scheme function — starts as rainbow */
+let currentScheme = SCHEMES.rainbow;
+
+/* ----------------------------------------------------------------
+   HSL → RGB helper (used by the rainbow scheme)
+   h, s, l all in [0, 1]. Returns [r, g, b] in [0, 1].
+---------------------------------------------------------------- */
+function hslToRgb(h, s, l) {
+    if (s === 0) return [l, l, l];
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    const hue2rgb = (p, q, t) => {
+        if (t < 0) t += 1;
+        if (t > 1) t -= 1;
+        if (t < 1/6) return p + (q - p) * 6 * t;
+        if (t < 1/2) return q;
+        if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+        return p;
+    };
+    return [hue2rgb(p, q, h + 1/3), hue2rgb(p, q, h), hue2rgb(p, q, h - 1/3)];
+}
+
+/* ----------------------------------------------------------------
+   3. BUILD EXPLICIT GEOMETRY   z = f(x, y)
+   
+   This samples the surface function on an N×N grid, assigns
+   height-based colors, and connects everything into triangles.
+   
+   Key Three.js concepts:
+   - BufferGeometry: stores vertex data as typed arrays on the GPU
+   - setAttribute('position', ...): x,y,z for each vertex
+   - setAttribute('color', ...): r,g,b for each vertex  
+   - setIndex(): which vertices form each triangle
+   - computeVertexNormals(): auto-calculates lighting normals
+---------------------------------------------------------------- */
+function buildExplicitGeo(def, a, b, c, N) {
+    const [xMin, xMax] = def.xRange;
+    const [yMin, yMax] = def.yRange;
+    const count = (N + 1) * (N + 1);
+
+    const pos    = new Float32Array(count * 3);
+    const cols   = new Float32Array(count * 3);
+    const zArr   = new Float32Array(count);
+    const idxArr = [];
+    let zMin = Infinity, zMax = -Infinity;
+
+    // ---- Pass 1: evaluate z = f(x,y) at each grid point ----
+    for (let i = 0; i <= N; i++) {
+        for (let j = 0; j <= N; j++) {
+            const x = xMin + (xMax - xMin) * (i / N);
+            const y = yMin + (yMax - yMin) * (j / N);
+            let z = def.func(x, y, a, b, c);
+
+            // Guard against NaN and extreme values
+            if (!isFinite(z) || isNaN(z)) z = 0;
+            z = Math.max(-14, Math.min(14, z));
+
+            const k = i * (N + 1) + j;
+            // Three.js is Y-up: math's z (height) goes into Three's Y
+            pos[k*3]   = x;  // → Three X
+            pos[k*3+1] = z;  // → Three Y (vertical)
+            pos[k*3+2] = y;  // → Three Z (depth)
+
+            zArr[k] = z;
+            if (z < zMin) zMin = z;
+            if (z > zMax) zMax = z;
+        }
+    }
+
+    // ---- Pass 2: assign colors by normalized height ----
+    const span = (zMax - zMin) || 1;
+    for (let k = 0; k < count; k++) {
+        const t = (zArr[k] - zMin) / span;  // 0=lowest, 1=highest
+        const [r, g, bv] = currentScheme(t);
+        cols[k*3] = r; cols[k*3+1] = g; cols[k*3+2] = bv;
+    }
+
+    // ---- Pass 3: create triangle indices ----
+    // Each grid cell (square) becomes 2 triangles:
+    //   a - b
+    //   |\ |
+    //   | \|
+    //   c - d
+    for (let i = 0; i < N; i++) {
+        for (let j = 0; j < N; j++) {
+            const a0 = i*(N+1)+j,  b0 = a0+1;
+            const c0 = a0+(N+1),   d0 = c0+1;
+            idxArr.push(a0, c0, b0,   b0, c0, d0);
+        }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos,  3));
+    geo.setAttribute('color',    new THREE.BufferAttribute(cols, 3));
+    geo.setIndex(idxArr);
+    geo.computeVertexNormals(); // computes smooth normals for lighting
+    return geo;
+}
+
+/* ----------------------------------------------------------------
+   4. BUILD PARAMETRIC GEOMETRY   [x,y,z] = f(u, v)
+   
+   Same approach but we sample (u, v) parameters instead of (x, y),
+   and the function returns all three coordinates.
+---------------------------------------------------------------- */
+function buildParametricGeo(def, a, b, c, N) {
+    const [uMin, uMax] = def.uRange;
+    const [vMin, vMax] = def.vRange;
+    const count = (N + 1) * (N + 1);
+
+    const pos  = new Float32Array(count * 3);
+    const cols = new Float32Array(count * 3);
+    const yArr = new Float32Array(count);
+    const idxArr = [];
+    let yMin = Infinity, yMax = -Infinity;
+
+    for (let i = 0; i <= N; i++) {
+        for (let j = 0; j <= N; j++) {
+            const u = uMin + (uMax - uMin) * (i / N);
+            const v = vMin + (vMax - vMin) * (j / N);
+            let [px, py, pz] = def.func(u, v, a, b, c);
+
+            if (!isFinite(px)) px = 0;
+            if (!isFinite(py)) py = 0;
+            if (!isFinite(pz)) pz = 0;
+
+            const k = i*(N+1)+j;
+            pos[k*3] = px; pos[k*3+1] = py; pos[k*3+2] = pz;
+            yArr[k] = py;
+            if (py < yMin) yMin = py;
+            if (py > yMax) yMax = py;
+        }
+    }
+
+    const span = (yMax - yMin) || 1;
+    for (let k = 0; k < count; k++) {
+        const t = (yArr[k] - yMin) / span;
+        const [r, g, bv] = currentScheme(t);
+        cols[k*3] = r; cols[k*3+1] = g; cols[k*3+2] = bv;
+    }
+
+    for (let i = 0; i < N; i++) {
+        for (let j = 0; j < N; j++) {
+            const a0 = i*(N+1)+j,  b0 = a0+1;
+            const c0 = a0+(N+1),   d0 = c0+1;
+            idxArr.push(a0, c0, b0,   b0, c0, d0);
+        }
+    }
+
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos,  3));
+    geo.setAttribute('color',    new THREE.BufferAttribute(cols, 3));
+    geo.setIndex(idxArr);
+    geo.computeVertexNormals();
+    return geo;
+}
+
+/* ================================================================
+   5. THREE.JS SCENE SETUP
+================================================================ */
+let scene, camera, renderer, orbitControls;
+let surfaceMesh, wireMesh, axesHelper, gridHelper;
+let autoRotating = false;
+
+function initScene() {
+    const container = document.getElementById('canvas-container');
+    const canvas    = document.getElementById('viz-canvas');
+
+    /* Scene — the 3D container for all objects */
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x06060e); // dark navy
+    scene.fog = new THREE.FogExp2(0x060610, 0.016); // slight depth fade
+
+    /* PerspectiveCamera — mimics how a real camera sees depth */
+    camera = new THREE.PerspectiveCamera(
+        55,                                              // FOV degrees
+        container.clientWidth / container.clientHeight, // aspect ratio
+        0.1,                                            // near clip plane
+        300                                             // far clip plane
+    );
+    camera.position.set(9, 6, 9);
+    camera.lookAt(0, 0, 0);
+
+    /* WebGLRenderer — uses the GPU to draw everything */
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+
+    /* Lighting setup:
+       AmbientLight = fills all shadows softly
+       DirectionalLight = casts light from a specific direction (like sun) */
+    scene.add(new THREE.AmbientLight(0x2a3a55, 0.8));
+
+    const sun = new THREE.DirectionalLight(0xffffff, 1.0);
+    sun.position.set(12, 16, 8);
+    sun.castShadow = true;
+    scene.add(sun);
+
+    const fill1 = new THREE.DirectionalLight(0x4422cc, 0.45);
+    fill1.position.set(-8, -6, -8);
+    scene.add(fill1);
+
+    const fill2 = new THREE.DirectionalLight(0x2244aa, 0.35);
+    fill2.position.set(0, -12, 0);
+    scene.add(fill2);
+
+    /* AxesHelper draws colored lines along X (red), Y (green), Z (blue) */
+    axesHelper = new THREE.AxesHelper(5);
+    scene.add(axesHelper);
+
+    /* GridHelper draws a flat grid on the XZ plane */
+    gridHelper = new THREE.GridHelper(22, 22, 0x223355, 0x121a28);
+    gridHelper.position.y = -0.02;
+    scene.add(gridHelper);
+
+    /* OrbitControls — adds mouse/touch camera interaction
+       enableDamping makes camera movement feel smooth (inertia) */
+    orbitControls = new THREE.OrbitControls(camera, renderer.domElement);
+    orbitControls.enableDamping = true;
+    orbitControls.dampingFactor = 0.07;
+    orbitControls.minDistance = 2;
+    orbitControls.maxDistance = 60;
+    orbitControls.target.set(0, 0, 0);
+
+    /* Build initial surface */
+    rebuild();
+
+    /* Resize handler */
+    window.addEventListener('resize', () => {
+        const w = container.clientWidth, h = container.clientHeight;
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setSize(w, h);
+    });
+
+    /* Start render loop */
+    animate();
+}
+
+/* ================================================================
+   6. REBUILD SURFACE
+   Tears down the old mesh and creates a fresh one from current settings.
+================================================================ */
+function rebuild() {
+    const key = document.getElementById('surface-select').value;
+    const a   = parseFloat(document.getElementById('sl-a').value);
+    const b   = parseFloat(document.getElementById('sl-b').value);
+    const c   = parseFloat(document.getElementById('sl-c').value);
+    const N   = parseInt(document.getElementById('sl-seg').value);
+    const def = SURFACES[key];
+
+    /* Remove old meshes and free GPU memory */
+    if (surfaceMesh) { scene.remove(surfaceMesh); surfaceMesh.geometry.dispose(); surfaceMesh.material.dispose(); }
+    if (wireMesh)    { scene.remove(wireMesh);    wireMesh.material.dispose(); }
+
+    /* Build new geometry */
+    const geo = def.type === 'explicit'
+        ? buildExplicitGeo(def, a, b, c, N)
+        : buildParametricGeo(def, a, b, c, N);
+
+    /* MeshPhongMaterial — reflects light for a 3D look.
+       vertexColors: true uses our per-vertex color array.
+       DoubleSide renders both inside and outside faces. */
+    const mat = new THREE.MeshPhongMaterial({
+        vertexColors: true,
+        side: THREE.DoubleSide,
+        shininess: 45,
+        specular: new THREE.Color(0.12, 0.12, 0.22),
+    });
+
+    surfaceMesh = new THREE.Mesh(geo, mat);
+    scene.add(surfaceMesh);
+
+    /* Wireframe overlay — uses the same geometry, different material */
+    if (document.getElementById('tgl-wire').checked) {
+        const wMat = new THREE.MeshBasicMaterial({
+            color: 0x88bbff, wireframe: true, transparent: true, opacity: 0.1
+        });
+        wireMesh = new THREE.Mesh(geo, wMat);
+        scene.add(wireMesh);
+    } else {
+        wireMesh = null;
+    }
+
+    /* Update info panel UI */
+    document.getElementById('eq-display').textContent  = def.equation;
+    document.getElementById('info-name').textContent   = def.name;
+    document.getElementById('info-desc').textContent   = def.desc;
+
+    const imgEl = document.getElementById('info-surface-img');
+    if (def.refImg) {
+        imgEl.src = def.refImg;
+        imgEl.alt = def.refAlt || def.name + ' diagram';
+        imgEl.style.display = 'block';
+        imgEl.onerror = () => { imgEl.style.display = 'none'; };
+    } else {
+        imgEl.style.display = 'none';
+    }
+}
+
+/* ================================================================
+   7. ANIMATION LOOP — runs 60× per second
+================================================================ */
+let lastTime = performance.now();
+let frameCount = 0;
+
+function animate() {
+    requestAnimationFrame(animate);
+
+    /* Must call update() each frame when enableDamping is true */
+    orbitControls.update();
+
+    /* Auto-rotate the surface mesh around Y axis */
+    if (autoRotating && surfaceMesh) {
+        surfaceMesh.rotation.y += 0.005;
+        if (wireMesh) wireMesh.rotation.y = surfaceMesh.rotation.y;
+    }
+
+    renderer.render(scene, camera);
+
+    /* Update FPS counter every 30 frames */
+    frameCount++;
+    if (frameCount % 30 === 0) {
+        const now = performance.now();
+        const fps = Math.round(30000 / (now - lastTime));
+        document.getElementById('fps-display').textContent = fps + ' fps';
+        lastTime = now;
+    }
+}
+
+/* ================================================================
+   8. UI EVENT HANDLERS
+================================================================ */
+
+/* Dropdown changed */
+function onSurfaceChange() { rebuild(); }
+
+/* Toggle switches */
+function applyToggle(which) {
+    switch(which) {
+        case 'wire': rebuild(); break;  // wireframe requires a new mesh
+        case 'axes': axesHelper.visible = document.getElementById('tgl-axes').checked; break;
+        case 'grid': gridHelper.visible = document.getElementById('tgl-grid').checked; break;
+        case 'rot':
+            autoRotating = document.getElementById('tgl-rot').checked;
+            if (!autoRotating && surfaceMesh) {
+                surfaceMesh.rotation.y = 0;
+                if (wireMesh) wireMesh.rotation.y = 0;
+            }
+            break;
+    }
+}
+
+/* Color scheme swatch clicked */
+function setScheme(name, el) {
+    document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+    el.classList.add('active');
+    currentScheme = SCHEMES[name];
+    rebuild();
+}
+
+/* Reset camera to default position */
+function resetCamera() {
+    camera.position.set(9, 6, 9);
+    orbitControls.target.set(0, 0, 0);
+    orbitControls.reset();
+}
+
+/* Live-update the numeric labels next to sliders */
+['a','b','c','seg'].forEach(id => {
+    const slider = document.getElementById('sl-' + id);
+    const label  = document.getElementById('vl-' + id);
+    slider.addEventListener('input',  () => { label.textContent = parseFloat(slider.value).toFixed(1); });
+    slider.addEventListener('change', () => { rebuild(); });
+});
+
+/* Read URL query param: ?surface=torus → pre-select that surface */
+(function handleUrlParams() {
+    const p = new URLSearchParams(window.location.search);
+    const s = p.get('surface');
+    if (s && SURFACES[s]) document.getElementById('surface-select').value = s;
+})();
+
+/* Mobile nav */
+function toggleNav() { document.getElementById('navLinks').classList.toggle('open'); }
+
+/* Initialize everything once the page loads */
+initScene();
+</script>
+</body>
+</html>

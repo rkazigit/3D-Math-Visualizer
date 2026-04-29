@@ -1,0 +1,756 @@
+
+<!DOCTYPE html>
+<!--
+    MathViz3D — learn.html
+    =======================
+    Planning Notes:
+    - Educational reference for all 9 surfaces
+    - Each surface: image (CC-attributed), equation, math explanation, real-world use
+    - Quick-reference table with links to visualizer
+    - External resource links (Khan Academy, Wolfram, GeoGebra, MIT OCW)
+    - "How it works" section explaining the tech pipeline
+    - Ordered + Unordered lists, scrollable box, CC images
+-->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Learn 3D Surfaces — MathViz3D</title>
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* ============================================================
+           LEARN PAGE SPECIFIC STYLES
+        ============================================================ */
+
+        /* Page hero banner */
+        .learn-hero {
+            background: linear-gradient(180deg, rgb(10, 10, 30) 0%, rgb(8, 8, 22) 100%);
+            padding: 4.5rem 1.5rem 3.5rem;
+            text-align: center;
+            border-bottom: 1px solid rgba(100, 180, 255, 0.12);
+        }
+
+        /* Surface entry cards (big horizontal cards) */
+        .surface-entry {
+            background: rgb(12, 14, 38);
+            border: 1px solid rgba(100, 180, 255, 0.12);
+            border-radius: 20px;
+            padding: 2rem;
+            margin-bottom: 1.75rem;
+            transition: border-color 0.3s;
+        }
+        .surface-entry:hover { border-color: rgba(100, 180, 255, 0.28); }
+
+        /* Two-column inside each entry: image left, text right */
+        .entry-inner {
+            display: grid;
+            grid-template-columns: 200px 1fr;
+            gap: 2rem;
+            align-items: start;
+        }
+
+        .entry-img-box {
+            background: rgb(8, 10, 26);
+            border: 1px solid rgba(100, 180, 255, 0.18);
+            border-radius: 12px;
+            padding: 0.9rem;
+            text-align: center;
+        }
+        .entry-img-box img {
+            max-width: 100%;
+            max-height: 155px;
+            height: auto;
+            object-fit: contain;
+            border-radius: 6px;
+            display: block;
+            margin: 0 auto;
+        }
+        .entry-img-box .img-caption { font-size: 0.72rem; margin-top: 0.4rem; }
+
+        /* Fallback icon when image fails */
+        .entry-icon-fallback {
+            font-size: 3.5rem;
+            padding: 1.5rem 0;
+        }
+
+        .entry-content h3 {
+            font-size: 1.35rem;
+            color: rgb(240, 240, 255);
+            margin-bottom: 0.5rem;
+        }
+        .entry-tags {
+            display: flex; gap: 0.5rem; flex-wrap: wrap;
+            margin-bottom: 0.9rem;
+        }
+
+        /* Reference table */
+        .ref-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .ref-table th {
+            background: rgb(18, 20, 52);
+            color: rgb(100, 180, 255);
+            padding: 0.75rem 1rem;
+            text-align: left;
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            border-bottom: 1px solid rgba(100, 180, 255, 0.2);
+        }
+        .ref-table td {
+            padding: 0.72rem 1rem;
+            border-bottom: 1px solid rgba(100, 180, 255, 0.07);
+            color: rgb(155, 160, 205);
+            font-size: 0.88rem;
+            vertical-align: middle;
+        }
+        .ref-table tr:hover td { background: rgba(100, 180, 255, 0.04); }
+        .ref-table td:first-child { color: rgb(230, 230, 255); font-weight: 500; }
+
+        /* Resource external link cards */
+        .resource-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 1rem;
+        }
+        .resource-card {
+            background: rgb(12, 14, 38);
+            border: 1px solid rgba(100, 180, 255, 0.12);
+            border-radius: 14px;
+            padding: 1.2rem;
+            text-decoration: none;
+            display: block;
+            transition: all 0.28s ease;
+            color: inherit;
+        }
+        .resource-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(100, 180, 255, 0.35);
+            background: rgb(15, 18, 48);
+            color: inherit;
+        }
+        .resource-card .rc-icon { font-size: 1.7rem; margin-bottom: 0.4rem; display: block; }
+        .resource-card .rc-title { color: rgb(240, 240, 255); font-weight: 600; font-size: 0.97rem; }
+        .resource-card .rc-desc  { color: rgb(115, 120, 170); font-size: 0.82rem; margin-top: 0.2rem; }
+
+        @media (max-width: 680px) {
+            .entry-inner { grid-template-columns: 1fr; }
+            .entry-img-box { max-width: 200px; margin: 0 auto; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav id="navbar">
+    <a href="index.html" class="nav-logo">∫ MathViz3D</a>
+    <ul class="nav-links" id="navLinks">
+        <li><a href="index.html">Home</a></li>
+        <li><a href="visualizer.html">Visualizer</a></li>
+        <li><a href="learn.html" class="active">Learn</a></li>
+    </ul>
+    <div class="nav-toggle" onclick="toggleNav()"><span></span><span></span><span></span></div>
+</nav>
+
+
+<!-- ============================================================
+     HERO BANNER
+============================================================ -->
+<div class="learn-hero">
+    <div class="container">
+        <span class="tag tag-purple mb-3" style="display:inline-block;">📐 Reference Guide</span>
+        <h1>Understanding <span class="gradient-text">3D Surfaces</span></h1>
+        <p style="max-width:600px; margin:1rem auto 0; font-size:1.05rem;">
+            A student's guide to the 3D surfaces found in multivariable calculus. 
+            Learn what each surface is, how its equation works, and where it shows up in real math and the real world.
+        </p>
+        <div style="margin-top:1.75rem;">
+            <a href="visualizer.html" class="btn btn-primary" style="margin-right:0.75rem;">
+                🚀 Open Visualizer
+            </a>
+            <a href="https://www.khanacademy.org/math/multivariable-calculus" target="_blank" class="btn btn-secondary">
+                📖 Khan Academy Course ↗
+            </a>
+        </div>
+    </div>
+</div>
+
+
+<!-- ============================================================
+     INTRO — What is a surface?
+============================================================ -->
+<section class="section" style="background:rgb(8,8,22); padding-bottom:2rem;">
+    <div class="container">
+        <div class="grid-2" style="gap:2.5rem; align-items:start;">
+
+            <!-- Left: explanation + key concepts unordered list -->
+            <div>
+                <h2 style="margin-bottom:1rem;">
+                    What Is a <span class="gradient-text">Surface</span> in 3D?
+                </h2>
+                <p>
+                    In multivariable calculus, a <strong class="text-blue">surface</strong> is a 2D shape 
+                    embedded in 3D space — think of a curved sheet of fabric floating in the air. 
+                    It has length and width, but also curves up and down.
+                </p>
+                <p>
+                    The most common way to define a surface is:
+                </p>
+                <div class="formula-box">z = f(x, y)</div>
+                <p>
+                    For every point (x, y) on the ground plane, there's a height z above it. 
+                    Collect all those points and you get the surface.
+                    Some surfaces are easier to describe <em>parametrically</em>:
+                </p>
+                <div class="formula-box">[x, y, z] = f(u, v)</div>
+
+                <!-- UNORDERED LIST — key concepts -->
+                <h3 style="margin: 1.5rem 0 0.75rem; color:rgb(240,240,255);">Key Concepts to Know</h3>
+                <ul class="styled-list">
+                    <li><strong class="text-blue">Critical Points</strong> — where the gradient ∇f = 0; these are maxima, minima, or saddles</li>
+                    <li><strong class="text-blue">Level Curves</strong> — horizontal cross-sections at z = k, drawn as contour lines</li>
+                    <li><strong class="text-blue">Gaussian Curvature</strong> — a measure of how "curved" the surface is at a point</li>
+                    <li><strong class="text-blue">Normal Vectors</strong> — vectors perpendicular to the surface, used in surface integrals</li>
+                    <li><strong class="text-blue">Parametric Surfaces</strong> — defined as (x,y,z) = f(u,v); easier for closed shapes</li>
+                    <li><strong class="text-blue">Saddle Points</strong> — critical points that are neither maxima nor minima</li>
+                    <li><strong class="text-blue">Genus</strong> — topological "number of holes": sphere = 0, torus = 1</li>
+                </ul>
+            </div>
+
+            <!-- Right: CC image + info card -->
+            <div>
+                <!-- Image with CC attribution (wrapped in hyperlink anchor) -->
+                <a href="https://en.wikipedia.org/wiki/Paraboloid" target="_blank" rel="noopener">
+                    <img
+                        src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/d2/Paraboloid_of_revolution.png/350px-Paraboloid_of_revolution.png"
+                        alt="An elliptic paraboloid of revolution — a bowl-shaped 3D surface created by rotating a parabola around its vertical axis. Classic example of z = x² + y²."
+                        class="img-rounded animate-float"
+                        onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Elliptic_paraboloid.svg/350px-Elliptic_paraboloid.svg.png'; this.onerror=null;"
+                    >
+                </a>
+                <p class="img-caption">
+                    Paraboloid of Revolution —
+                    <a href="https://commons.wikimedia.org/" target="_blank">Wikimedia Commons</a>
+                    &nbsp;·&nbsp;
+                    <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank">CC BY-SA 3.0</a>
+                </p>
+
+                <!-- Info card below image -->
+                <div class="card mt-3" style="padding:1.1rem 1.25rem;">
+                    <h4 class="text-cyan mb-1">💡 Real-World Connection</h4>
+                    <p style="font-size:0.88rem; margin:0;">
+                        Satellite dishes, telescope mirrors, and car headlights are all paraboloids — 
+                        because they focus every incoming parallel ray to a single focal point. 
+                        That's directly from the math: z = x² + y².
+                    </p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+
+<!-- ============================================================
+     SURFACE ENCYCLOPEDIA
+============================================================ -->
+<section class="section" style="background:rgb(10,10,26);">
+    <div class="container">
+
+        <div class="section-header">
+            <h2>Surface Encyclopedia</h2>
+            <p>Detailed breakdown of every surface available in the visualizer</p>
+        </div>
+
+        <!-- ---- ELLIPTIC PARABOLOID ---- -->
+        <div class="surface-entry">
+            <div class="entry-inner">
+                <div class="entry-img-box">
+                    <img
+                        src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/d2/Paraboloid_of_revolution.png/180px-Paraboloid_of_revolution.png"
+                        alt="Elliptic paraboloid — a bowl-shaped surface. At any height z=k, the cross-section is an ellipse."
+                        onerror="this.parentElement.innerHTML='<div class=\'entry-icon-fallback\'>🥣</div>'"
+                    >
+                    <p class="img-caption">
+                        <a href="https://commons.wikimedia.org/" target="_blank">Wikimedia Commons</a>
+                        · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank">CC BY-SA 3.0</a>
+                    </p>
+                </div>
+                <div class="entry-content">
+                    <div class="entry-tags">
+                        <span class="tag tag-blue">Quadric</span>
+                        <span class="tag tag-cyan">Explicit</span>
+                        <span class="tag tag-green">Grade 11 Friendly</span>
+                    </div>
+                    <h3>Elliptic Paraboloid</h3>
+                    <div class="formula-box">z = x²/a² + y²/b²</div>
+                    <p>
+                        The elliptic paraboloid is the <strong class="text-blue">bowl shape</strong> most 
+                        students first see in multivariable calculus. It opens upward from a single vertex 
+                        at the origin. Every horizontal cross-section (z = constant) is an <em>ellipse</em> 
+                        — that's where the name comes from.
+                    </p>
+                    <p>
+                        When a = b, every cross-section becomes a circle and you get a 
+                        <em>circular paraboloid</em> (paraboloid of revolution).
+                    </p>
+                    <p>
+                        <strong class="text-cyan">In calculus:</strong> 
+                        Any local <em>minimum</em> of a smooth function looks locally like an elliptic paraboloid. 
+                        The second derivative test (Hessian matrix) distinguishes these from saddle points.
+                    </p>
+                    <p>
+                        <strong class="text-cyan">Real world:</strong> Satellite dishes, telescope mirrors, car headlights, 
+                        and solar concentrators. They all focus parallel rays to a single focal point because of this shape.
+                    </p>
+                    <a href="visualizer.html?surface=elliptic-paraboloid" class="btn btn-primary" style="margin-top:0.5rem; padding:0.5rem 1.1rem; font-size:0.85rem;">
+                        Visualize →
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- ---- HYPERBOLIC PARABOLOID ---- -->
+        <div class="surface-entry">
+            <div class="entry-inner">
+                <div class="entry-img-box">
+                    <img
+                        src="https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Hyperbolic_paraboloid.svg/180px-Hyperbolic_paraboloid.svg.png"
+                        alt="Hyperbolic paraboloid — a saddle-shaped surface that curves upward in one direction and downward in the perpendicular direction."
+                        onerror="this.parentElement.innerHTML='<div class=\'entry-icon-fallback\'>🏄</div>'"
+                    >
+                    <p class="img-caption">
+                        <a href="https://en.wikipedia.org/wiki/Paraboloid" target="_blank">Wikipedia</a>
+                        · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank">CC BY-SA 3.0</a>
+                    </p>
+                </div>
+                <div class="entry-content">
+                    <div class="entry-tags">
+                        <span class="tag tag-purple">Quadric</span>
+                        <span class="tag tag-cyan">Explicit</span>
+                    </div>
+                    <h3>Hyperbolic Paraboloid (Saddle Surface)</h3>
+                    <div class="formula-box">z = x²/a² − y²/b²</div>
+                    <p>
+                        Named after the saddle on a horse, this surface curves 
+                        <strong class="text-blue">upward</strong> along the x-axis and 
+                        <strong style="color:rgb(255,100,100);">downward</strong> along the y-axis simultaneously.
+                    </p>
+                    <p>
+                        The origin (0,0,0) is a <strong class="text-cyan">saddle point</strong> — a critical 
+                        point that is neither a maximum nor minimum. Moving in one direction goes up; 
+                        moving at 90° goes down. This concept is critical in optimization and game theory (minimax).
+                    </p>
+                    <p>
+                        Horizontal cross-sections (z = k) are <em>hyperbolas</em> — that's where "hyperbolic" comes from.
+                    </p>
+                    <p>
+                        <strong class="text-cyan">Real world:</strong> Pringles chips! Also used in architecture 
+                        (some roofs like Denver Airport use this shape for structural strength under compression and tension).
+                    </p>
+                    <a href="visualizer.html?surface=hyperbolic-paraboloid" class="btn btn-primary" style="margin-top:0.5rem; padding:0.5rem 1.1rem; font-size:0.85rem;">
+                        Visualize →
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- ---- TORUS ---- -->
+        <div class="surface-entry">
+            <div class="entry-inner">
+                <div class="entry-img-box">
+                    <img
+                        src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/17/Torus.png/180px-Torus.png"
+                        alt="A torus — the donut-shaped surface generated by revolving a circle around an external axis in 3D space."
+                        onerror="this.parentElement.innerHTML='<div class=\'entry-icon-fallback\'>🍩</div>'"
+                    >
+                    <p class="img-caption">
+                        <a href="https://en.wikipedia.org/wiki/Torus" target="_blank">Wikipedia</a>
+                        · <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank">CC BY-SA 3.0</a>
+                    </p>
+                </div>
+                <div class="entry-content">
+                    <div class="entry-tags">
+                        <span class="tag tag-pink">Topology</span>
+                        <span class="tag tag-purple">Parametric</span>
+                    </div>
+                    <h3>Torus (Donut)</h3>
+                    <div class="formula-box">(R − √(x²+y²))² + z² = r²</div>
+                    <p>
+                        Generated by taking a circle of radius <em>r</em> and revolving it around an 
+                        external axis at distance <em>R</em>. The result looks exactly like a donut.
+                    </p>
+                    <p><strong class="text-blue">Parametric equations:</strong></p>
+                    <div class="formula-box" style="font-size:0.85rem; line-height:1.8;">
+                        x = (R + r·cos v)·cos u<br>
+                        y = r·sin v<br>
+                        z = (R + r·cos v)·sin u
+                    </div>
+                    <p>
+                        The torus is the star of <strong class="text-cyan">topology</strong>. 
+                        Unlike a sphere (genus 0), a torus has <em>genus 1</em> — one hole. 
+                        You cannot continuously deform a torus into a sphere without cutting.
+                    </p>
+                    <a href="visualizer.html?surface=torus" class="btn btn-primary" style="margin-top:0.5rem; padding:0.5rem 1.1rem; font-size:0.85rem;">
+                        Visualize →
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- ---- SINC SURFACE ---- -->
+        <div class="surface-entry">
+            <div class="entry-inner">
+                <div class="entry-img-box">
+                    <img
+                        src="https://upload.wikimedia.org/wikipedia/commons/thumb/a/a2/Sinc_function_%28unnormalized%29.svg/180px-Sinc_function_%28unnormalized%29.svg.png"
+                        alt="The sinc function sin(x)/x plotted in 2D — the sinc surface extends this to two dimensions radially."
+                        onerror="this.parentElement.innerHTML='<div class=\'entry-icon-fallback\'>📡</div>'"
+                    >
+                    <p class="img-caption">
+                        <a href="https://en.wikipedia.org/wiki/Sinc_function" target="_blank">Wikipedia</a>
+                        · Public Domain
+                    </p>
+                </div>
+                <div class="entry-content">
+                    <div class="entry-tags">
+                        <span class="tag tag-cyan">Special Function</span>
+                        <span class="tag tag-blue">Explicit</span>
+                    </div>
+                    <h3>Sinc Surface</h3>
+                    <div class="formula-box">z = sin(r) / r,  &nbsp;  r = √(x²+y²)</div>
+                    <p>
+                        The sinc surface extends the 1D sinc function radially, creating 
+                        concentric ripples outward from the origin — like a pond after a stone drops in.
+                    </p>
+                    <p>
+                        At r = 0, the formula gives 0/0, but 
+                        <strong class="text-cyan">L'Hôpital's Rule</strong> shows 
+                        lim(sin r / r) = 1 as r → 0. This is a <em>removable discontinuity</em>.
+                    </p>
+                    <p>
+                        <strong class="text-cyan">Real world:</strong> The sinc function appears in 
+                        signal processing (bandwidth-limiting), optics (diffraction through a slit), 
+                        and the Fourier transform.
+                    </p>
+                    <a href="visualizer.html?surface=sinc" class="btn btn-primary" style="margin-top:0.5rem; padding:0.5rem 1.1rem; font-size:0.85rem;">
+                        Visualize →
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- ---- MONKEY SADDLE ---- -->
+        <div class="surface-entry">
+            <div class="entry-inner">
+                <div class="entry-img-box">
+                    <div class="entry-icon-fallback">🐒</div>
+                    <p class="img-caption">Monkey Saddle</p>
+                </div>
+                <div class="entry-content">
+                    <div class="entry-tags">
+                        <span class="tag tag-purple">Cubic</span>
+                        <span class="tag tag-blue">Explicit</span>
+                    </div>
+                    <h3>Monkey Saddle</h3>
+                    <div class="formula-box">z = x³ − 3xy²</div>
+                    <p>
+                        A <strong class="text-blue">degenerate saddle point</strong> with three 
+                        up-valleys and three down-valleys — unlike the regular saddle which has two of each.
+                    </p>
+                    <p>
+                        The name comes from the idea that a monkey could sit here comfortably: 
+                        two valleys for legs and one extra valley for the tail.
+                    </p>
+                    <p>
+                        The origin is a <strong class="text-cyan">degenerate critical point</strong> — 
+                        the Hessian determinant is zero there, so the usual second-derivative test fails.
+                        The function z = x³ − 3xy² is actually the real part of the complex function z³, 
+                        connecting to complex analysis.
+                    </p>
+                    <a href="visualizer.html?surface=monkey-saddle" class="btn btn-primary" style="margin-top:0.5rem; padding:0.5rem 1.1rem; font-size:0.85rem;">
+                        Visualize →
+                    </a>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- end .container -->
+</section>
+
+
+<!-- ============================================================
+     HOW THE VISUALIZER WORKS — tech breakdown
+============================================================ -->
+<section class="section" style="background:rgb(8,8,22);">
+    <div class="container">
+        <div class="section-header">
+            <h2>How the <span class="gradient-text">Visualizer</span> Works</h2>
+            <p>A peek under the hood — the technology powering MathViz3D</p>
+        </div>
+
+        <div class="grid-2" style="gap:2rem;">
+
+            <!-- Left: rendering pipeline ordered list -->
+            <div class="highlight-box">
+                <h3 class="text-blue mb-3">The Rendering Pipeline</h3>
+                <!-- ORDERED LIST — step by step process -->
+                <ol class="styled-list">
+                    <li style="padding:0.5rem 0;">
+                        <strong>Sample the function</strong> — evaluate z = f(x,y) at a grid of (x,y) points (e.g., 60×60 = 3,600 vertices).
+                    </li>
+                    <li style="padding:0.5rem 0;">
+                        <strong>Build a mesh</strong> — connect adjacent grid points into triangles. Each square cell → 2 triangles.
+                    </li>
+                    <li style="padding:0.5rem 0;">
+                        <strong>Color by height</strong> — normalize z to [0,1] and map to RGB using the selected color scheme.
+                    </li>
+                    <li style="padding:0.5rem 0;">
+                        <strong>Compute normals</strong> — calculate perpendicular vectors at each vertex for lighting calculations.
+                    </li>
+                    <li style="padding:0.5rem 0;">
+                        <strong>Upload to GPU</strong> — Three.js sends the geometry data to the graphics card as a WebGL buffer.
+                    </li>
+                    <li style="padding:0.5rem 0;">
+                        <strong>Run shaders</strong> — the GPU runs vertex + fragment shaders to compute final pixel colors at 60fps.
+                    </li>
+                    <li style="padding:0.5rem 0;">
+                        <strong>Handle input</strong> — OrbitControls intercepts mouse/touch events to update the camera matrix.
+                    </li>
+                </ol>
+            </div>
+
+            <!-- Right: technology list (scrollable) + formula explanation -->
+            <div>
+                <div class="card mb-3">
+                    <h3 class="text-cyan mb-2">Technologies Used</h3>
+                    <!-- SCROLLABLE BOX containing an unordered list -->
+                    <div class="scrollable-box">
+                        <ul class="styled-list">
+                            <li><strong>Three.js r128</strong> — JavaScript library abstracting WebGL for 3D graphics.</li>
+                            <li><strong>WebGL</strong> — Browser API for GPU-accelerated 3D rendering using OpenGL ES shaders.</li>
+                            <li><strong>BufferGeometry</strong> — Stores vertex positions, colors, normals as typed Float32Arrays on GPU memory.</li>
+                            <li><strong>OrbitControls</strong> — Three.js addon handling mouse drag/scroll/pinch for camera movement.</li>
+                            <li><strong>MeshPhongMaterial</strong> — Lighting model with ambient, diffuse, and specular components.</li>
+                            <li><strong>AxesHelper</strong> — Draws X (red), Y (green), Z (blue) axis lines for orientation.</li>
+                            <li><strong>requestAnimationFrame</strong> — Browser API for scheduling smooth 60fps render loops.</li>
+                            <li><strong>IntersectionObserver</strong> — Detects when page elements enter viewport for scroll animations.</li>
+                            <li><strong>CSS Custom Properties</strong> — CSS variables used for the shared color/spacing design system.</li>
+                            <li><strong>URLSearchParams</strong> — Reads ?surface=torus from the URL to pre-select surfaces.</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 class="text-purple mb-2">The Color Math</h3>
+                    <p style="font-size:0.9rem;">Each vertex is colored by its height z. We first normalize:</p>
+                    <div class="formula-box" style="font-size:0.88rem;">t = (z − z_min) / (z_max − z_min)</div>
+                    <p style="font-size:0.9rem; margin-top:0.75rem;">
+                        Then map <code>t ∈ [0,1]</code> to RGB using a color scheme. 
+                        The rainbow scheme cycles through hue from 240° (blue) at t=0 to 0° (red) at t=1.
+                    </p>
+                    <div class="formula-box" style="font-size:0.85rem;">hue = (1 − t) × 240°</div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+
+<!-- ============================================================
+     QUICK REFERENCE TABLE
+============================================================ -->
+<section class="section" style="background:rgb(10,10,26);">
+    <div class="container">
+        <div class="section-header">
+            <h2>Quick Reference</h2>
+            <p>All surfaces at a glance — click the last column to visualize</p>
+        </div>
+
+        <!-- Scrollable on mobile -->
+        <div style="overflow-x:auto; border-radius:14px; border:1px solid rgba(100,180,255,0.12);">
+            <table class="ref-table">
+                <thead>
+                    <tr>
+                        <th>Surface</th>
+                        <th>Equation</th>
+                        <th>Type</th>
+                        <th>Key Property</th>
+                        <th>Open</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Elliptic Paraboloid</td>
+                        <td><code>z = x²/a² + y²/b²</code></td>
+                        <td><span class="tag tag-blue">Quadric</span></td>
+                        <td>One minimum, bowl shape</td>
+                        <td><a href="visualizer.html?surface=elliptic-paraboloid">Visualize →</a></td>
+                    </tr>
+                    <tr>
+                        <td>Hyperbolic Paraboloid</td>
+                        <td><code>z = x²/a² − y²/b²</code></td>
+                        <td><span class="tag tag-blue">Quadric</span></td>
+                        <td>Saddle point at origin</td>
+                        <td><a href="visualizer.html?surface=hyperbolic-paraboloid">Visualize →</a></td>
+                    </tr>
+                    <tr>
+                        <td>Wavy Surface</td>
+                        <td><code>z = sin(ax)·cos(by)</code></td>
+                        <td><span class="tag tag-cyan">Trig</span></td>
+                        <td>Periodic, infinite extrema</td>
+                        <td><a href="visualizer.html?surface=wavy">Visualize →</a></td>
+                    </tr>
+                    <tr>
+                        <td>Sinc Surface</td>
+                        <td><code>z = sin(r)/r</code></td>
+                        <td><span class="tag tag-cyan">Trig</span></td>
+                        <td>Radially symmetric ripples</td>
+                        <td><a href="visualizer.html?surface=sinc">Visualize →</a></td>
+                    </tr>
+                    <tr>
+                        <td>Cone</td>
+                        <td><code>z = √(x²/a² + y²/b²)</code></td>
+                        <td><span class="tag tag-blue">Quadric</span></td>
+                        <td>Sharp vertex (singularity)</td>
+                        <td><a href="visualizer.html?surface=cone">Visualize →</a></td>
+                    </tr>
+                    <tr>
+                        <td>Monkey Saddle</td>
+                        <td><code>z = x³ − 3xy²</code></td>
+                        <td><span class="tag tag-purple">Cubic</span></td>
+                        <td>Degenerate saddle (3 valleys)</td>
+                        <td><a href="visualizer.html?surface=monkey-saddle">Visualize →</a></td>
+                    </tr>
+                    <tr>
+                        <td>Sphere</td>
+                        <td><code>x² + y² + z² = r²</code></td>
+                        <td><span class="tag tag-purple">Quadric</span></td>
+                        <td>Constant Gaussian curvature</td>
+                        <td><a href="visualizer.html?surface=sphere">Visualize →</a></td>
+                    </tr>
+                    <tr>
+                        <td>Ellipsoid</td>
+                        <td><code>x²/a² + y²/b² + z²/c² = 1</code></td>
+                        <td><span class="tag tag-purple">Quadric</span></td>
+                        <td>Stretched sphere, 3 radii</td>
+                        <td><a href="visualizer.html?surface=ellipsoid">Visualize →</a></td>
+                    </tr>
+                    <tr>
+                        <td>Torus</td>
+                        <td><code>(R−√(x²+y²))²+z² = r²</code></td>
+                        <td><span class="tag tag-pink">Topology</span></td>
+                        <td>Genus 1 — has one hole</td>
+                        <td><a href="visualizer.html?surface=torus">Visualize →</a></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+
+
+<!-- ============================================================
+     EXTERNAL RESOURCES
+============================================================ -->
+<section class="section" style="background:rgb(8,8,22);">
+    <div class="container">
+        <div class="section-header">
+            <h2>Keep <span class="gradient-text">Learning</span></h2>
+            <p>The best free resources for diving deeper into multivariable calculus</p>
+        </div>
+
+        <div class="resource-grid">
+
+            <a href="https://www.khanacademy.org/math/multivariable-calculus" target="_blank" rel="noopener" class="resource-card">
+                <span class="rc-icon">🏫</span>
+                <div class="rc-title">Khan Academy</div>
+                <div class="rc-desc">Free multivariable calculus course — videos, quizzes, and worked examples from scratch.</div>
+            </a>
+
+            <a href="https://www.wolframalpha.com" target="_blank" rel="noopener" class="resource-card">
+                <span class="rc-icon">🔬</span>
+                <div class="rc-title">Wolfram Alpha</div>
+                <div class="rc-desc">Type any equation and instantly get 3D plots, cross-sections, and all mathematical properties.</div>
+            </a>
+
+            <a href="https://www.geogebra.org/3d" target="_blank" rel="noopener" class="resource-card">
+                <span class="rc-icon">📊</span>
+                <div class="rc-title">GeoGebra 3D</div>
+                <div class="rc-desc">Another powerful browser-based 3D geometry and calculus tool — great for classroom use.</div>
+            </a>
+
+            <a href="https://threejs.org/docs/" target="_blank" rel="noopener" class="resource-card">
+                <span class="rc-icon">🎨</span>
+                <div class="rc-title">Three.js Docs</div>
+                <div class="rc-desc">Official documentation for the WebGL 3D library powering this very visualizer.</div>
+            </a>
+
+            <a href="https://mathworld.wolfram.com/QuadricSurface.html" target="_blank" rel="noopener" class="resource-card">
+                <span class="rc-icon">📖</span>
+                <div class="rc-title">MathWorld</div>
+                <div class="rc-desc">Deep mathematical reference for quadric surfaces, topology, and advanced surface theory.</div>
+            </a>
+
+            <a href="https://ocw.mit.edu/courses/18-02sc-multivariable-calculus-fall-2010/" target="_blank" rel="noopener" class="resource-card">
+                <span class="rc-icon">🎓</span>
+                <div class="rc-title">MIT OpenCourseWare</div>
+                <div class="rc-desc">Free MIT multivariable calculus course — lecture notes, problem sets, and exams.</div>
+            </a>
+
+        </div>
+    </div>
+</section>
+
+
+<!-- FOOTER -->
+<footer>
+    <div class="container">
+        <a href="index.html" class="nav-logo" style="display:inline-block; margin-bottom:1rem;">∫ MathViz3D</a>
+        <p>A 3D math visualization tool for multivariable calculus students.</p>
+        <p style="margin-top:0.4rem;">
+            Built with
+            <a href="https://threejs.org" target="_blank">Three.js</a> ·
+            <a href="https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API" target="_blank">WebGL</a> ·
+            HTML, CSS &amp; JavaScript
+        </p>
+        <div class="divider"></div>
+        <p>
+            Images from <a href="https://commons.wikimedia.org/" target="_blank">Wikimedia Commons</a>
+            used under Creative Commons licenses · Attribution given inline on each image.
+        </p>
+    </div>
+</footer>
+
+<script>
+    /* Mobile nav */
+    function toggleNav() {
+        document.getElementById('navLinks').classList.toggle('open');
+    }
+
+    /* Scroll fade-in for surface entries and resource cards */
+    const obs = new IntersectionObserver((entries) => {
+        entries.forEach(e => {
+            if (e.isIntersecting) {
+                e.target.style.opacity = '1';
+                e.target.style.transform = 'translateY(0)';
+                obs.unobserve(e.target);
+            }
+        });
+    }, { threshold: 0.06 });
+
+    document.querySelectorAll('.surface-entry, .resource-card, .card').forEach((el, i) => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(20px)';
+        el.style.transition = `opacity 0.55s ${i * 0.04}s ease, transform 0.55s ${i * 0.04}s ease`;
+        obs.observe(el);
+    });
+</script>
+
+</body>
+</html>

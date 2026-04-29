@@ -1,0 +1,665 @@
+
+<!DOCTYPE html>
+<!--
+    MathViz3D — index.html (Home Page)
+    ====================================
+    Planning Notes:
+    - Hero section with live Three.js rotating surface as background
+    - Surface showcase grid with clickable cards
+    - How-to ordered list + feature cards
+    - CC-attributed image from Wikimedia Commons
+    - Footer with external resource links
+-->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Page title shown in browser tab -->
+    <title>MathViz3D — 3D Math Visualizer</title>
+
+    <!-- Link to the shared external stylesheet -->
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Google Fonts: Inter for clean modern typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        /* ============================================================
+           PAGE-SPECIFIC STYLES for index.html
+           These styles only apply to the home page.
+        ============================================================ */
+
+        /* HERO SECTION — full-screen with canvas background */
+        #hero {
+            position: relative;
+            min-height: calc(100vh - 68px);
+            display: flex;
+            align-items: center;
+            overflow: hidden;
+            background: rgb(6, 6, 18);
+        }
+
+        /* The Three.js canvas sits behind everything in the hero */
+        #hero-canvas {
+            position: absolute;
+            top: 0; left: 0;
+            opacity: 0.55;
+            pointer-events: none; /* clicks pass through to content */
+        }
+
+        /* Gradient overlay so text stays readable over the 3D surface */
+        #hero::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(
+                90deg,
+                rgba(6, 6, 18, 0.92) 0%,
+                rgba(6, 6, 18, 0.6)  50%,
+                rgba(6, 6, 18, 0.1)  100%
+            );
+            pointer-events: none;
+        }
+
+        /* Hero text content sits above both canvas and overlay */
+        .hero-content {
+            position: relative;
+            z-index: 2;
+            max-width: 680px;
+            padding: 4rem 2rem;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: rgba(100, 180, 255, 0.1);
+            border: 1px solid rgba(100, 180, 255, 0.3);
+            border-radius: 999px;
+            padding: 0.35rem 1rem;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: rgb(100, 180, 255);
+            margin-bottom: 1.5rem;
+            animation: fadeInUp 0.5s ease both;
+        }
+
+        .hero-title {
+            margin-bottom: 1.4rem;
+            animation: fadeInUp 0.6s 0.1s ease both;
+        }
+
+        .hero-subtitle {
+            font-size: 1.1rem;
+            color: rgb(160, 165, 210);
+            margin-bottom: 2.5rem;
+            max-width: 520px;
+            animation: fadeInUp 0.6s 0.2s ease both;
+        }
+
+        .hero-buttons {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            animation: fadeInUp 0.6s 0.3s ease both;
+        }
+
+        /* SURFACE CARDS — clickable links to the visualizer */
+        .surface-card {
+            border-radius: 16px;
+            padding: 1.5rem;
+            background: rgb(14, 16, 40);
+            border: 1px solid rgba(100, 180, 255, 0.13);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: block;
+            color: inherit;
+        }
+        .surface-card:hover {
+            transform: translateY(-6px);
+            border-color: rgba(100, 180, 255, 0.4);
+            box-shadow: 0 12px 40px rgba(100, 180, 255, 0.14);
+            color: inherit;
+        }
+        .surface-card .icon {
+            font-size: 2.4rem;
+            margin-bottom: 0.7rem;
+            display: block;
+        }
+        .surface-card h3 {
+            color: rgb(240, 240, 255);
+            margin-bottom: 0.4rem;
+            font-size: 1.05rem;
+        }
+        .surface-card p {
+            font-size: 0.87rem;
+            color: rgb(120, 125, 170);
+            margin-bottom: 0.7rem;
+        }
+
+        /* HOW-TO STEPS layout */
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+            align-items: center;
+        }
+
+        /* Individual step item */
+        .step-item {
+            display: flex;
+            gap: 1.1rem;
+            align-items: flex-start;
+            margin-bottom: 1.3rem;
+        }
+        .step-number {
+            min-width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--grad-main);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: white;
+            flex-shrink: 0;
+            box-shadow: 0 4px 16px rgba(100, 180, 255, 0.35);
+        }
+        .step-content h4 {
+            color: rgb(240, 240, 255);
+            margin-bottom: 0.2rem;
+            font-size: 0.97rem;
+        }
+        .step-content p { font-size: 0.88rem; margin: 0; }
+
+        @media (max-width: 768px) {
+            .gallery-grid { grid-template-columns: 1fr; gap: 2rem; }
+            .hero-content { padding: 3rem 1.25rem; }
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- ============================================================
+     NAVIGATION BAR — sticky, glassmorphism, with mobile toggle
+     id="navbar" is styled in style.css
+============================================================ -->
+<nav id="navbar">
+    <a href="index.html" class="nav-logo">∫ MathViz3D</a>
+
+    <!-- nav-links is an unordered list <ul> as required -->
+    <ul class="nav-links" id="navLinks">
+        <li><a href="index.html" class="active">Home</a></li>
+        <li><a href="visualizer.html">Visualizer</a></li>
+        <li><a href="learn.html">Learn</a></li>
+        <li><a href="visualizer.html" class="nav-cta">Launch App →</a></li>
+    </ul>
+
+    <!-- Hamburger button — shows on mobile, hidden on desktop via CSS -->
+    <div class="nav-toggle" id="navToggle" onclick="toggleNav()" aria-label="Toggle menu">
+        <span></span>
+        <span></span>
+        <span></span>
+    </div>
+</nav>
+
+
+<!-- ============================================================
+     HERO SECTION
+     Three.js animated surface plays in the background.
+============================================================ -->
+<section id="hero">
+    <!-- Canvas element for Three.js — filled by JS below -->
+    <canvas id="hero-canvas"></canvas>
+
+    <div class="hero-content">
+        <div class="hero-badge">🎓 Built for Multivariable Calculus</div>
+
+        <h1 class="hero-title">
+            See Math in<br>
+            <span class="gradient-text">Three Dimensions</span>
+        </h1>
+
+        <p class="hero-subtitle">
+            Explore elliptic paraboloids, saddle surfaces, tori, and more — 
+            interactively rendered in real-time 3D. Spin them, zoom, tweak 
+            parameters, and finally understand what your calculus textbook 
+            is trying to show you.
+        </p>
+
+        <div class="hero-buttons">
+            <a href="visualizer.html" class="btn btn-primary">🚀 Open Visualizer</a>
+            <a href="learn.html"      class="btn btn-secondary">📚 Learn the Math</a>
+        </div>
+    </div>
+</section>
+
+
+<!-- ============================================================
+     SURFACE SHOWCASE GRID
+     Uses a div grid + anchor cards linking to the visualizer.
+     Contains an UNORDERED LIST below the grid.
+============================================================ -->
+<section id="surfaces-section" class="section" style="background: rgb(10, 10, 26);">
+    <div class="container">
+
+        <div class="section-header">
+            <span class="tag tag-blue mb-2" style="display:inline-block;">9 Interactive Surfaces</span>
+            <h2>What Can You Explore?</h2>
+            <p>Click any card to open that surface directly in the visualizer</p>
+        </div>
+
+        <!-- div grid of surface cards -->
+        <div class="grid-3" id="surfaceCards">
+
+            <a href="visualizer.html?surface=elliptic-paraboloid" class="surface-card">
+                <span class="icon">🥣</span>
+                <span class="tag tag-blue mb-2">Quadric</span>
+                <h3>Elliptic Paraboloid</h3>
+                <p>The classic bowl. Opens upward from a vertex — how local minima look in optimization.</p>
+                <div class="formula-box" style="font-size:0.82rem;padding:0.45rem;">z = x²/a² + y²/b²</div>
+            </a>
+
+            <a href="visualizer.html?surface=hyperbolic-paraboloid" class="surface-card">
+                <span class="icon">🏄</span>
+                <span class="tag tag-purple mb-2">Quadric</span>
+                <h3>Hyperbolic Paraboloid</h3>
+                <p>The saddle surface — curves up one way, down the other. Saddle points in calculus.</p>
+                <div class="formula-box" style="font-size:0.82rem;padding:0.45rem;">z = x²/a² − y²/b²</div>
+            </a>
+
+            <a href="visualizer.html?surface=wavy" class="surface-card">
+                <span class="icon">🌊</span>
+                <span class="tag tag-cyan mb-2">Trigonometric</span>
+                <h3>Wavy Surface</h3>
+                <p>A sine-cosine product creating mesmerizing repeating wave patterns.</p>
+                <div class="formula-box" style="font-size:0.82rem;padding:0.45rem;">z = sin(ax)·cos(by)</div>
+            </a>
+
+            <a href="visualizer.html?surface=sinc" class="surface-card">
+                <span class="icon">📡</span>
+                <span class="tag tag-blue mb-2">Special Fn</span>
+                <h3>Sinc Surface</h3>
+                <p>Radial ripples outward from the origin. Key function in signal processing.</p>
+                <div class="formula-box" style="font-size:0.82rem;padding:0.45rem;">z = sin(r) / r</div>
+            </a>
+
+            <a href="visualizer.html?surface=torus" class="surface-card">
+                <span class="icon">🍩</span>
+                <span class="tag tag-pink mb-2">Parametric</span>
+                <h3>Torus</h3>
+                <p>The donut shape — genus 1 in topology. Defined by two radii.</p>
+                <div class="formula-box" style="font-size:0.82rem;padding:0.45rem;">(R − √(x²+y²))² + z² = r²</div>
+            </a>
+
+            <a href="visualizer.html?surface=monkey-saddle" class="surface-card">
+                <span class="icon">🐒</span>
+                <span class="tag tag-purple mb-2">Cubic</span>
+                <h3>Monkey Saddle</h3>
+                <p>Three valleys and three ridges — a degenerate saddle point.</p>
+                <div class="formula-box" style="font-size:0.82rem;padding:0.45rem;">z = x³ − 3xy²</div>
+            </a>
+
+        </div>
+
+        <!-- UNORDERED LIST — all available surfaces -->
+        <div class="card mt-4" style="max-width:580px; margin: 2rem auto 0;">
+            <h3 class="text-blue mb-2">📋 All Available Surfaces</h3>
+            <ul class="styled-list">
+                <li>Elliptic Paraboloid</li>
+                <li>Hyperbolic Paraboloid (Saddle Surface)</li>
+                <li>Wavy Surface — sin(ax)·cos(by)</li>
+                <li>Sinc Surface — sin(r)/r</li>
+                <li>Torus (Donut)</li>
+                <li>Monkey Saddle (Cubic)</li>
+                <li>Cone</li>
+                <li>Sphere</li>
+                <li>Ellipsoid</li>
+            </ul>
+        </div>
+
+    </div>
+</section>
+
+
+<!-- ============================================================
+     HOW TO USE — Ordered list + image with CC attribution
+============================================================ -->
+<section class="section" style="background: rgb(8, 8, 22);">
+    <div class="container">
+        <div class="gallery-grid">
+
+            <!-- Left: ordered step list -->
+            <div>
+                <span class="tag tag-cyan mb-3" style="display:inline-block;">Getting Started</span>
+                <h2 style="margin-bottom:1.25rem;">How to Use<br><span class="gradient-text">the Visualizer</span></h2>
+
+                <!-- ORDERED LIST — step-by-step instructions -->
+                <ol class="styled-list">
+                    <li style="padding:0.55rem 0;">
+                        <strong class="text-blue">Choose a surface</strong> from the dropdown in the left control panel.
+                    </li>
+                    <li style="padding:0.55rem 0;">
+                        <strong class="text-blue">Adjust a, b, c parameters</strong> with the sliders to stretch or compress the shape.
+                    </li>
+                    <li style="padding:0.55rem 0;">
+                        <strong class="text-blue">Rotate and zoom</strong> — click-drag to spin, scroll to zoom, right-drag to pan.
+                    </li>
+                    <li style="padding:0.55rem 0;">
+                        <strong class="text-blue">Toggle wireframe</strong> to see the triangle mesh structure underneath.
+                    </li>
+                    <li style="padding:0.55rem 0;">
+                        <strong class="text-blue">Switch color schemes</strong> — try rainbow, ocean, fire, or neon gradients.
+                    </li>
+                    <li style="padding:0.55rem 0;">
+                        <strong class="text-blue">Enable auto-rotate</strong> to let the surface spin while you observe it.
+                    </li>
+                    <li style="padding:0.55rem 0;">
+                        <strong class="text-blue">Click "Learn" in the nav</strong> to read about the math behind each surface.
+                    </li>
+                </ol>
+
+                <div style="margin-top:2rem;">
+                    <a href="visualizer.html" class="btn btn-primary">Open the Visualizer →</a>
+                </div>
+            </div>
+
+            <!-- Right: image with CC attribution -->
+            <div>
+                <!-- Image wrapped in hyperlink anchor as required -->
+                <a href="https://en.wikipedia.org/wiki/Paraboloid" target="_blank" rel="noopener">
+                    <img
+                        src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/d2/Paraboloid_of_revolution.png/380px-Paraboloid_of_revolution.png"
+                        alt="An elliptic paraboloid of revolution — a bowl-shaped 3D surface formed by rotating a parabola around its vertical axis. Image from Wikimedia Commons."
+                        class="img-rounded animate-float"
+                        id="hero-math-img"
+                        onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/thumb/b/b5/Elliptic_paraboloid.svg/380px-Elliptic_paraboloid.svg.png'; this.onerror=null;"
+                    >
+                </a>
+                <p class="img-caption">
+                    Elliptic Paraboloid — 
+                    <a href="https://commons.wikimedia.org/wiki/File:Paraboloid_of_revolution.png" target="_blank">Wikimedia Commons</a>
+                    &nbsp;·&nbsp;
+                    <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank">CC BY-SA 3.0</a>
+                </p>
+
+                <!-- Small info card below the image -->
+                <div class="card mt-3" style="padding:1rem 1.25rem;">
+                    <p style="font-size:0.88rem;margin:0;">
+                        💡 <strong class="text-cyan">Did you know?</strong> Satellite dishes and car headlights 
+                        are shaped like paraboloids because they focus all incoming parallel rays to a single point.
+                    </p>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+
+
+<!-- ============================================================
+     FEATURES GRID
+============================================================ -->
+<section class="section" style="background: rgb(10, 10, 26);">
+    <div class="container">
+        <div class="section-header">
+            <h2>Why <span class="gradient-text">MathViz3D</span>?</h2>
+            <p>Built specifically for students learning multivariable calculus</p>
+        </div>
+
+        <div class="grid-3" id="featureCards">
+            <div class="card">
+                <div style="font-size:2rem;margin-bottom:0.7rem;">🎮</div>
+                <h3 class="mb-2">Fully Interactive</h3>
+                <p style="font-size:0.9rem;">Rotate, zoom, and pan any surface in real-time using WebGL — hardware-accelerated 3D right in your browser. No plugins needed.</p>
+            </div>
+            <div class="card">
+                <div style="font-size:2rem;margin-bottom:0.7rem;">📐</div>
+                <h3 class="mb-2">Adjustable Parameters</h3>
+                <p style="font-size:0.9rem;">Change the a, b, c coefficients live with sliders and instantly see how the shape responds to the math. Great for building intuition.</p>
+            </div>
+            <div class="card">
+                <div style="font-size:2rem;margin-bottom:0.7rem;">🌈</div>
+                <h3 class="mb-2">Height-Based Colors</h3>
+                <p style="font-size:0.9rem;">Surfaces are automatically colored using a gradient map — making it easy to see peaks, valleys, and curvature at a glance.</p>
+            </div>
+            <div class="card">
+                <div style="font-size:2rem;margin-bottom:0.7rem;">📚</div>
+                <h3 class="mb-2">Learn as You Go</h3>
+                <p style="font-size:0.9rem;">Each surface shows its equation and description. The Learn page dives into the math with visual examples and real-world connections.</p>
+            </div>
+            <div class="card">
+                <div style="font-size:2rem;margin-bottom:0.7rem;">⚡</div>
+                <h3 class="mb-2">Fast & Lightweight</h3>
+                <p style="font-size:0.9rem;">Powered by Three.js for smooth 60fps rendering. Uses CDN-loaded libraries — no installation, no build step, just open in a browser.</p>
+            </div>
+            <div class="card">
+                <div style="font-size:2rem;margin-bottom:0.7rem;">🆓</div>
+                <h3 class="mb-2">Free & Open</h3>
+                <p style="font-size:0.9rem;">No sign-ups, no paywalls. Open <code>index.html</code> and explore. The full source code is readable, commented, and educational.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+
+<!-- ============================================================
+     FOOTER — external links as required
+============================================================ -->
+<footer>
+    <div class="container">
+        <a href="index.html" class="nav-logo" style="display:inline-block; margin-bottom:1rem;">∫ MathViz3D</a>
+        <p>A 3D math visualization tool for multivariable calculus students.</p>
+        <p style="margin-top:0.4rem;">
+            Built with
+            <a href="https://threejs.org" target="_blank">Three.js</a> ·
+            <a href="https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API" target="_blank">WebGL</a> ·
+            HTML, CSS &amp; JavaScript
+        </p>
+        <div class="divider"></div>
+        <p>
+            Images from <a href="https://commons.wikimedia.org/" target="_blank">Wikimedia Commons</a> · Creative Commons licensed · Attribution given inline.
+        </p>
+        <p style="margin-top:0.4rem;">
+            Learn more:
+            <a href="https://www.khanacademy.org/math/multivariable-calculus" target="_blank">Khan Academy</a> ·
+            <a href="https://www.wolframalpha.com" target="_blank">Wolfram Alpha</a> ·
+            <a href="https://www.geogebra.org/3d" target="_blank">GeoGebra 3D</a>
+        </p>
+    </div>
+</footer>
+
+
+<!-- ============================================================
+     SCRIPTS
+     Three.js loaded from CDN — no installation needed
+============================================================ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+<script>
+/* ================================================================
+   NAVIGATION TOGGLE — mobile hamburger menu
+================================================================ */
+function toggleNav() {
+    document.getElementById('navLinks').classList.toggle('open');
+}
+
+/* ================================================================
+   HERO BACKGROUND — Mini Three.js Scene
+   
+   CONCEPTS:
+   - Scene:    The 3D "world" container. Everything lives in here.
+   - Camera:   Your viewpoint. PerspectiveCamera gives realistic depth.
+   - Renderer: Draws the scene onto the canvas using your GPU (WebGL).
+   - Mesh:     A 3D object = Geometry (shape) + Material (appearance).
+   - BufferGeometry: Stores vertex data (positions, colors) directly on 
+                     the GPU for fast rendering.
+================================================================ */
+(function initHeroScene() {
+    const canvas = document.getElementById('hero-canvas');
+    const hero   = document.getElementById('hero');
+    if (!canvas || !window.THREE) return;
+
+    /* --- Fit canvas to hero section --- */
+    function resize() {
+        const w = hero.offsetWidth;
+        const h = hero.offsetHeight;
+        renderer.setSize(w, h);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+    }
+
+    /* --- Scene --- */
+    const scene = new THREE.Scene();
+
+    /* PerspectiveCamera(fov, aspect, near, far)
+       fov   = how wide the camera sees, in degrees
+       near  = don't render closer than this distance
+       far   = don't render further than this */
+    const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 200);
+    camera.position.set(10, 6, 10);
+    camera.lookAt(0, 0, 0);
+
+    /* WebGLRenderer uses your graphics card to draw 3D scenes */
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setClearColor(0x000000, 0); // transparent so CSS bg shows
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    resize(); // initial size
+
+    /* --- Lighting ---
+       AmbientLight:    soft global light from all directions
+       DirectionalLight: like sunlight — parallel rays from one direction */
+    scene.add(new THREE.AmbientLight(0x223355, 0.9));
+    const sun = new THREE.DirectionalLight(0x6ab4ff, 1.1);
+    sun.position.set(8, 12, 6);
+    scene.add(sun);
+    const fill = new THREE.DirectionalLight(0xb464ff, 0.6);
+    fill.position.set(-6, -4, -6);
+    scene.add(fill);
+
+    /* ----------------------------------------------------------------
+       BUILD SINC SURFACE  z = sin(r)/r  where  r = √(x²+y²)
+       
+       Steps:
+       1. Create a grid of (x, y) points
+       2. Compute z = f(x, y) for each
+       3. Color each vertex by its height (low=blue, high=purple)
+       4. Connect grid points into triangles
+       5. Hand the data to the GPU as a BufferGeometry
+    ---------------------------------------------------------------- */
+    function buildSincGeo(range, N) {
+        const positions = [];
+        const colors    = [];
+        const indices   = [];
+        const zArr      = [];
+        let zMin = Infinity, zMax = -Infinity;
+
+        // Step 1+2: compute all (x, z, y) vertices
+        for (let i = 0; i <= N; i++) {
+            for (let j = 0; j <= N; j++) {
+                const x = -range + (2 * range * i / N);
+                const y = -range + (2 * range * j / N);
+                const r = Math.sqrt(x * x + y * y) * 1.1;
+                const z = Math.abs(r) < 0.0001 ? 1 : Math.sin(r) / r;
+                positions.push(x, z * 2.5, y);  // Y is "up" in Three.js
+                zArr.push(z);
+                if (z < zMin) zMin = z;
+                if (z > zMax) zMax = z;
+            }
+        }
+
+        // Step 3: color by normalized height
+        const range2 = zMax - zMin || 1;
+        for (let k = 0; k < zArr.length; k++) {
+            const t = (zArr[k] - zMin) / range2; // 0 = low, 1 = high
+            // blue-to-purple gradient
+            colors.push(0.1 + t * 0.6, 0.2 + t * 0.1, 1.0 - t * 0.3);
+        }
+
+        // Step 4: two triangles per grid cell
+        for (let i = 0; i < N; i++) {
+            for (let j = 0; j < N; j++) {
+                const a = i * (N + 1) + j;
+                const b = a + 1;
+                const c = a + (N + 1);
+                const d = c + 1;
+                indices.push(a, c, b,  b, c, d);
+            }
+        }
+
+        // Step 5: pack into BufferGeometry
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute('color',    new THREE.Float32BufferAttribute(colors,    3));
+        geo.setIndex(indices);
+        geo.computeVertexNormals(); // auto-calculate normals for lighting
+        return geo;
+    }
+
+    const geo = buildSincGeo(7, 65);
+
+    /* MeshPhongMaterial: responds to lights. 
+       vertexColors:true means use our per-vertex color array. */
+    const mat = new THREE.MeshPhongMaterial({
+        vertexColors: true,
+        side: THREE.DoubleSide,
+        shininess: 50,
+        transparent: true,
+        opacity: 0.88,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    scene.add(mesh);
+
+    /* Subtle wireframe overlay to show the mathematical grid */
+    const wireMat = new THREE.MeshBasicMaterial({
+        color: 0x4488cc, wireframe: true, transparent: true, opacity: 0.07
+    });
+    scene.add(new THREE.Mesh(geo, wireMat));
+
+    /* --- Resize handler --- */
+    window.addEventListener('resize', resize);
+
+    /* --- Animation loop ---
+       requestAnimationFrame schedules our function to run before
+       the next screen repaint — this gives us smooth 60fps animation */
+    let t = 0;
+    function animate() {
+        requestAnimationFrame(animate);
+        t += 0.004;
+        mesh.rotation.y = t * 0.35;          // slow rotation
+        mesh.position.y = Math.sin(t) * 0.3; // gentle bob
+        renderer.render(scene, camera);
+    }
+    animate();
+})();
+
+/* ================================================================
+   SCROLL FADE-IN ANIMATION
+   
+   IntersectionObserver fires when elements enter the viewport.
+   This is more efficient than checking scroll position every frame.
+================================================================ */
+const fadeObserver = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+        if (entry.isIntersecting) {
+            entry.target.style.opacity = '1';
+            entry.target.style.transform = 'translateY(0)';
+            fadeObserver.unobserve(entry.target); // stop watching once visible
+        }
+    });
+}, { threshold: 0.1 });
+
+// Apply initial hidden state and observe cards
+document.querySelectorAll('.card, .surface-card').forEach((el, i) => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(22px)';
+    el.style.transition = `opacity 0.55s ${i * 0.05}s ease, transform 0.55s ${i * 0.05}s ease`;
+    fadeObserver.observe(el);
+});
+</script>
+
+</body>
+</html>
